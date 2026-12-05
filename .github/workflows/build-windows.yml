@@ -46,7 +46,8 @@ jobs:
 
       - name: Run Rust backend tests
         working-directory: src-tauri
-        run: cargo test --lib
+        # `control_panel_is_in_the_index` probes desktop AppsFolder; Windows Server CI runners omit Control Panel there.
+        run: cargo test --lib -- --skip control_panel_is_in_the_index
 
       - name: Build Windows NSIS installer (.exe)
         run: npx tauri build -b nsis --no-sign -c src-tauri/tauri.ci.conf.json
