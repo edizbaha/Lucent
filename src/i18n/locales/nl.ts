@@ -235,7 +235,7 @@ export const nl: Dictionary = {
   "size.large": "Groot",
   "size.xs": "Extra klein",
   "settings.fullscreenDwell": "Tonen na lang stilstaan aan de rand",
-  "settings.fullscreenDwellHint": "Boven een game op volledig scherm: houd de cursor 0,65 s stil aan de schermrand om de balk te tonen",
+  "settings.fullscreenDwellHint": "Boven een game op volledig scherm: houd de cursor {seconds} s stil aan de schermrand om de balk te tonen",
   "setup.dock.title": "Dockgrootte en games",
   "setup.dock.subtitle": "Kies een balkgrootte en hoe die zich gedraagt op volledig scherm.",
   "setup.fullscreen.label": "Balk automatisch verbergen als een app of game op volledig scherm draait",

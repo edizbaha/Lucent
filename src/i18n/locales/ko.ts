@@ -235,7 +235,7 @@ export const ko: Dictionary = {
   "size.large": "크게",
   "size.xs": "아주 작게",
   "settings.fullscreenDwell": "가장자리에 오래 머물면 표시",
-  "settings.fullscreenDwellHint": "전체 화면 게임 중 커서를 화면 가장자리에 0.65초 멈추면 바가 표시됩니다",
+  "settings.fullscreenDwellHint": "전체 화면 게임 중 커서를 화면 가장자리에 {seconds}초 멈추면 바가 표시됩니다",
   "setup.dock.title": "독 크기와 게임",
   "setup.dock.subtitle": "바 크기와 전체 화면에서의 동작을 선택하세요.",
   "setup.fullscreen.label": "앱이나 게임이 전체 화면일 때 바 자동 숨기기",

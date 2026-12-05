@@ -235,7 +235,7 @@ export const de: Dictionary = {
   "size.large": "Groß",
   "size.xs": "Sehr klein",
   "settings.fullscreenDwell": "Nach langem Verweilen am Rand zeigen",
-  "settings.fullscreenDwellHint": "Im Vollbildspiel den Zeiger 0,65 s still am Bildschirmrand halten, um die Leiste zu zeigen",
+  "settings.fullscreenDwellHint": "Im Vollbildspiel den Zeiger {seconds} s still am Bildschirmrand halten, um die Leiste zu zeigen",
   "setup.dock.title": "Dock-Größe und Spiele",
   "setup.dock.subtitle": "Wähle die Leistengröße und ihr Verhalten im Vollbild.",
   "setup.fullscreen.label": "Leiste ausblenden, wenn eine App oder ein Spiel im Vollbild läuft",

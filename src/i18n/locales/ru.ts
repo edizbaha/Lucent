@@ -235,7 +235,7 @@ export const ru: Dictionary = {
   "size.large": "Крупный",
   "size.xs": "Очень маленький",
   "settings.fullscreenDwell": "Показ после долгой паузы у края",
-  "settings.fullscreenDwellHint": "В полноэкранной игре задержите курсор у края экрана на 0,65 с, чтобы показать панель",
+  "settings.fullscreenDwellHint": "В полноэкранной игре задержите курсор у края экрана на {seconds} с, чтобы показать панель",
   "setup.dock.title": "Размер дока и игры",
   "setup.dock.subtitle": "Выберите размер панели и её поведение в полноэкранном режиме.",
   "setup.fullscreen.label": "Скрывать панель, когда приложение или игра в полноэкранном режиме",

@@ -235,7 +235,7 @@ export const ja: Dictionary = {
   "size.large": "大",
   "size.xs": "極小",
   "settings.fullscreenDwell": "端で長く静止すると表示",
-  "settings.fullscreenDwellHint": "全画面ゲーム中、カーソルを画面端で 0.65 秒静止させるとバーを表示します",
+  "settings.fullscreenDwellHint": "全画面ゲーム中、カーソルを画面端で {seconds} 秒静止させるとバーを表示します",
   "setup.dock.title": "ドックのサイズとゲーム",
   "setup.dock.subtitle": "バーのサイズと全画面時の動作を選びます。",
   "setup.fullscreen.label": "アプリやゲームが全画面のときバーを自動で隠す",

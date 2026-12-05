@@ -235,7 +235,7 @@ export const fa: Dictionary = {
   "size.large": "بزرگ",
   "size.xs": "خیلی کوچک",
   "settings.fullscreenDwell": "نمایش پس از توقف طولانی در لبه",
-  "settings.fullscreenDwellHint": "روی بازی تمام‌صفحه، نشانگر را ۰٫۶۵ ثانیه در لبه صفحه ثابت نگه دارید تا نوار نمایش داده شود",
+  "settings.fullscreenDwellHint": "روی بازی تمام‌صفحه، نشانگر را {seconds} ثانیه در لبه صفحه ثابت نگه دارید تا نوار نمایش داده شود",
   "setup.dock.title": "اندازه داک و بازی‌ها",
   "setup.dock.subtitle": "اندازه نوار و رفتار آن در حالت تمام‌صفحه را انتخاب کنید.",
   "setup.fullscreen.label": "پنهان‌سازی خودکار نوار وقتی برنامه یا بازی تمام‌صفحه است",

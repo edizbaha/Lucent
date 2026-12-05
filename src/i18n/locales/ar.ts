@@ -235,7 +235,7 @@ export const ar: Dictionary = {
   "size.large": "كبير",
   "size.xs": "صغير جدًا",
   "settings.fullscreenDwell": "الإظهار بعد توقف طويل عند الحافة",
-  "settings.fullscreenDwellHint": "أثناء لعبة بملء الشاشة، أبقِ المؤشر ثابتًا عند حافة الشاشة 0.65 ثانية لإظهار الشريط",
+  "settings.fullscreenDwellHint": "أثناء لعبة بملء الشاشة، أبقِ المؤشر ثابتًا عند حافة الشاشة {seconds} ثانية لإظهار الشريط",
   "setup.dock.title": "حجم الشريط والألعاب",
   "setup.dock.subtitle": "اختر حجم الشريط وسلوكه في وضع ملء الشاشة.",
   "setup.fullscreen.label": "إخفاء الشريط عندما يكون تطبيق أو لعبة بملء الشاشة",

@@ -235,7 +235,7 @@ export const zh: Dictionary = {
   "size.large": "大",
   "size.xs": "超小",
   "settings.fullscreenDwell": "在边缘久停后显示",
-  "settings.fullscreenDwellHint": "全屏游戏时，将光标在屏幕边缘静止 0.65 秒即可显示任务栏",
+  "settings.fullscreenDwellHint": "全屏游戏时，将光标在屏幕边缘静止 {seconds} 秒即可显示任务栏",
   "setup.dock.title": "Dock 尺寸与游戏",
   "setup.dock.subtitle": "选择任务栏尺寸及其在全屏时的行为。",
   "setup.fullscreen.label": "应用或游戏全屏时自动隐藏任务栏",

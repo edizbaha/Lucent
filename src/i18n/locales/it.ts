@@ -235,7 +235,7 @@ export const it: Dictionary = {
   "size.large": "Grande",
   "size.xs": "Molto piccolo",
   "settings.fullscreenDwell": "Mostra dopo una lunga sosta sul bordo",
-  "settings.fullscreenDwellHint": "In un gioco a schermo intero, tieni il cursore fermo sul bordo per 0,65 s per mostrare la barra",
+  "settings.fullscreenDwellHint": "In un gioco a schermo intero, tieni il cursore fermo sul bordo per {seconds} s per mostrare la barra",
   "setup.dock.title": "Dimensione del dock e giochi",
   "setup.dock.subtitle": "Scegli la dimensione della barra e il comportamento a schermo intero.",
   "setup.fullscreen.label": "Nascondi la barra quando un'app o un gioco è a schermo intero",
