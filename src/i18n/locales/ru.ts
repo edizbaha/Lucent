@@ -1007,4 +1007,8 @@ export const ru: Dictionary = {
   "apps.changeIcon": "Изменить значок…",
   "apps.resetIcon": "Сбросить значок",
   "apps.iconBadType": "Поддерживаются только изображения PNG, JPG, WebP, GIF и ICO.",
+  "settings.fullscreenDwellMs": "Время удержания у края",
+  "settings.fullscreenDwellMsHint": "Сколько курсор должен оставаться неподвижным у края экрана (0,10 – 2,00 с)",
+  "settings.appIconFrame": "Рамка за значками приложений",
+  "settings.appIconFrameHint": "Рисует скруглённую капсулу за каждым значком в доке, как у кнопок Пуск и Поиск",
 };

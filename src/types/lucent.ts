@@ -38,6 +38,8 @@ export interface ThemeTokens {
   track: string;
   backdrop: string;
   menu: string;
+  menuBorder: string;
+  menuShadow: string;
   shadow: string;
   usesGlassShader: boolean;
 }
@@ -106,8 +108,10 @@ export interface Settings {
   hideOnFullscreen: boolean;
   /** Show the dock only while the desktop is in front (hidden over every app window). */
   desktopOnly?: boolean;
-  /** Over a fullscreen app, a still cursor resting 650 ms at the docked edge peeks the dock (off by default). */
+  /** Over a fullscreen app, a still cursor resting `fullscreenDwellMs` at the docked edge peeks the dock (off by default). */
   fullscreenDwellReveal: boolean;
+  /** How long (ms) the cursor must rest still at the edge before peeking over a fullscreen app (100..2000). */
+  fullscreenDwellMs?: number;
   dockAllMonitors: boolean;
   /** « Verre liquide sur tous les écrans »: extra docks get their own live capture (more CPU / RAM). */
   glassAllMonitors: boolean;
@@ -146,6 +150,8 @@ export interface Settings {
   appOrder: string[];
   /** Custom dock/menu app icons: lowercased app id/path -> stored media file name (`wgmedia://`). */
   customAppIcons?: Record<string, string>;
+  /** Draw a capsule frame (matching the Start / Search tile) behind each dock app icon. */
+  appIconFrame?: boolean;
   /** How many app icons the dock shows (0 = all). */
   appsMax: number;
   /** Percent per wheel notch over a dock app icon: 1, 2 or 5. */

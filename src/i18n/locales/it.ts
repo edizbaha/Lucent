@@ -1007,4 +1007,8 @@ export const it: Dictionary = {
   "apps.changeIcon": "Cambia icona…",
   "apps.resetIcon": "Ripristina icona",
   "apps.iconBadType": "Qui funzionano solo immagini PNG, JPG, WebP, GIF e ICO.",
+  "settings.fullscreenDwellMs": "Durata di sosta al bordo",
+  "settings.fullscreenDwellMsHint": "Per quanto tempo il cursore deve restare fermo sul bordo (0,10 – 2,00 s)",
+  "settings.appIconFrame": "Cornice dietro le icone delle app",
+  "settings.appIconFrameHint": "Disegna una capsula arrotondata dietro ogni icona del dock come nei pulsanti Start e Cerca",
 };

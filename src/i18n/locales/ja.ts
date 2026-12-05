@@ -1007,4 +1007,8 @@ export const ja: Dictionary = {
   "apps.changeIcon": "アイコンを変更…",
   "apps.resetIcon": "デフォルトアイコンに戻す",
   "apps.iconBadType": "PNG、JPG、WebP、GIF、ICO 画像のみ使用できます。",
+  "settings.fullscreenDwellMs": "端での静止時間",
+  "settings.fullscreenDwellMsHint": "画面の端でカーソルを静止させる時間（0.10 – 2.00 秒）",
+  "settings.appIconFrame": "アプリアイコンの背景枠",
+  "settings.appIconFrameHint": "ドック内の各アプリアイコンの後ろにスタート・検索ボタンと同じカプセル枠を表示します",
 };

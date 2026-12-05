@@ -1007,4 +1007,8 @@ export const pt: Dictionary = {
   "apps.changeIcon": "Alterar ícone…",
   "apps.resetIcon": "Restaurar ícone padrão",
   "apps.iconBadType": "Apenas imagens PNG, JPG, WebP, GIF e ICO funcionam aqui.",
+  "settings.fullscreenDwellMs": "Tempo parado na borda",
+  "settings.fullscreenDwellMsHint": "Quanto tempo o cursor deve ficar parado na borda da tela (0,10 – 2,00 s)",
+  "settings.appIconFrame": "Moldura atrás dos ícones",
+  "settings.appIconFrameHint": "Desenha uma cápsula arredondada atrás de cada ícone do dock como nos botões Iniciar e Buscar",
 };

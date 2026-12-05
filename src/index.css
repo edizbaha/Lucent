@@ -46,6 +46,8 @@ html[dir="rtl"] {
   --lb-track: rgba(255, 255, 255, 0.12);
   --lb-backdrop: blur(28px) saturate(180%);
   --lb-menu: rgba(28, 28, 32, 0.9);
+  --lb-menu-border: rgba(255, 255, 255, 0.14);
+  --lb-menu-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
   --lb-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
   --lb-accent: #0a84ff;
   --lb-height: 48px;
@@ -70,6 +72,13 @@ html[dir="rtl"] {
   color: var(--lb-text);
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "tnum" 1;
+}
+
+html[data-scheme="light"] {
+  --lb-green: #15803d;
+  --lb-amber: #b45309;
+  --lb-red: #dc2626;
+  --lb-purple: #7c3aed;
 }
 
 html,
@@ -195,11 +204,11 @@ textarea {
 
 .lb-menu {
   background: var(--lb-menu);
-  border: var(--lb-border);
+  border: 1px solid var(--lb-menu-border);
   border-radius: var(--lb-menu-radius);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
-  box-shadow: var(--lb-shadow);
+  box-shadow: var(--lb-menu-shadow);
 }
 
 /* Hoverable list row (volume devices, launcher results). */
@@ -437,11 +446,21 @@ html[data-eco="true"] .lb-sweep {
   transform: translate3d(var(--mag-lift-x, 0px), var(--mag-lift-y, 0px), 0) scale(var(--mag-scale, 1));
   transform-origin: 50% 50%;
 }
+.lb-icon-btn.lb-app-framed {
+  background: var(--lb-card);
+  border: 1px solid var(--lb-track);
+  border-radius: var(--lb-card-radius);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px var(--lb-card-border);
+}
+.lb-icon-btn.lb-app-framed:hover {
+  background: var(--lb-card-hover);
+}
 /* Live island (LiveIsland.tsx): spring-opened pill above the dock for track changes / USB drives. */
 .lb-island {
   color: var(--lb-text);
   background: var(--lb-menu);
-  border: var(--lb-border);
+  border: 1px solid var(--lb-menu-border);
+  box-shadow: var(--lb-menu-shadow);
   backdrop-filter: blur(20px) saturate(170%);
 }
 .lb-island-text {
@@ -474,8 +493,8 @@ html[data-eco="true"] .lb-sweep {
   font-weight: 600;
   color: var(--lb-text);
   background: var(--lb-menu);
-  border: var(--lb-border);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--lb-menu-border);
+  box-shadow: var(--lb-shadow-drop);
   backdrop-filter: blur(20px) saturate(170%);
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   opacity: 0;
@@ -522,10 +541,10 @@ html[data-hidden="true"] *::after {
   border-radius: 8px;
   font-size: 12px;
   font-weight: 500;
-  color: #fff;
-  background: rgba(48, 48, 52, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  color: var(--lb-text);
+  background: var(--lb-menu);
+  border: 1px solid var(--lb-menu-border);
+  box-shadow: var(--lb-shadow-drop);
 }
 .lb-tray-tip[data-below] {
   transform: translateY(9px);
@@ -794,6 +813,7 @@ html[data-hidden="true"] *::after {
 [data-theme="transparent"] .lb-pill,
 [data-theme="transparent"] .lb-pill .lb-card:not(:hover),
 [data-theme="transparent"] .lb-pill .lb-winbtn,
+[data-theme="transparent"] .lb-pill .lb-app-framed:not(:hover),
 [data-theme="transparent"] .lb-pill [data-instance]::before {
   background: transparent !important;
   backdrop-filter: none !important;
@@ -807,7 +827,8 @@ html[data-hidden="true"] *::after {
 [data-theme="transparent"] .lb-pill [data-instance]::before {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
 }
-[data-theme="transparent"] .lb-pill .lb-winbtn {
+[data-theme="transparent"] .lb-pill .lb-winbtn,
+[data-theme="transparent"] .lb-pill .lb-app-framed {
   border-color: rgb(255 255 255 / 0.18);
   box-shadow: none;
 }
@@ -817,13 +838,15 @@ html[data-hidden="true"] *::after {
 /* « Contour » off, every theme: no border, inner lip or tile ring on the bar (the shader drops its rim too, rim 0).
    After the transparent rules so equal selectors win. */
 .lb-pill[data-outline="off"],
-.lb-pill[data-outline="off"] .lb-winbtn {
+.lb-pill[data-outline="off"] .lb-winbtn,
+.lb-pill[data-outline="off"] .lb-app-framed {
   border-color: transparent !important;
 }
 .lb-pill[data-outline="off"]:not([data-glass]) {
   box-shadow: var(--lb-shadow-drop);
 }
 .lb-pill[data-outline="off"] .lb-winbtn,
+.lb-pill[data-outline="off"] .lb-app-framed,
 .lb-pill[data-outline="off"] .lb-card:not([data-alert]),
 .lb-pill[data-outline="off"] [data-instance]::before {
   box-shadow: none;
@@ -863,7 +886,8 @@ html[data-hidden="true"] *::after {
 .lb-pill.lb-clear [data-instance]::before {
   opacity: 1;
 }
-.lb-pill.lb-clear .lb-winbtn {
+.lb-pill.lb-clear .lb-winbtn,
+.lb-pill.lb-clear .lb-app-framed {
   background: var(--lb-menu);
 }
 .lb-pill.lb-clear .lb-apps-sep {
@@ -889,9 +913,10 @@ html[data-hidden="true"] *::after {
   z-index: 2147483647;
   max-width: min(320px, calc(100vw - 8px));
   padding: 4px 8px;
-  border: 1px solid rgb(255 255 255 / 0.12);
+  border: 1px solid var(--lb-menu-border);
   border-radius: 8px;
   background: var(--lb-menu);
+  box-shadow: var(--lb-shadow-drop);
   color: var(--lb-text);
   font-size: calc(var(--lb-small) + 1px);
   line-height: 1.35;
@@ -921,8 +946,8 @@ html[data-hidden="true"] *::after {
 }
 .lb-preview-card {
   background: var(--lb-menu);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), var(--lb-shadow);
+  border: 1px solid var(--lb-menu-border);
+  box-shadow: var(--lb-menu-shadow);
   backdrop-filter: blur(30px) saturate(170%);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
   color: var(--lb-text);

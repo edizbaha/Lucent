@@ -1007,4 +1007,8 @@ export const ar: Dictionary = {
   "apps.changeIcon": "تغيير الأيقونة…",
   "apps.resetIcon": "استعادة الأيقونة الافتراضية",
   "apps.iconBadType": "تعمل هنا صور PNG وJPG وWebP وGIF وICO فقط.",
+  "settings.fullscreenDwellMs": "مدة التثبيت عند الحافة",
+  "settings.fullscreenDwellMsHint": "المدة التي يجب أن يثبت فيها المؤشر عند حافة الشاشة (0.10 – 2.00 ث)",
+  "settings.appIconFrame": "إطار خلف أيقونات التطبيقات",
+  "settings.appIconFrameHint": "يرسم إطارًا مستديرًا خلف كل أيقونة تطبيق في الشريط مثل زر البدء والبحث",
 };

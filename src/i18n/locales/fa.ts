@@ -1007,4 +1007,8 @@ export const fa: Dictionary = {
   "apps.changeIcon": "تغییر آیکون…",
   "apps.resetIcon": "بازگردانی آیکون پیش‌فرض",
   "apps.iconBadType": "اینجا فقط تصاویر PNG، JPG، WebP، GIF و ICO کار می‌کنند.",
+  "settings.fullscreenDwellMs": "مدت توقف در لبه",
+  "settings.fullscreenDwellMsHint": "مدت زمانی که نشانگر باید در لبه صفحه ثابت بماند (0.10 – 2.00 ثانیه)",
+  "settings.appIconFrame": "قاب پشت آیکون برنامه‌ها",
+  "settings.appIconFrameHint": "یک قاب کپسولی گرد پشت هر آیکون برنامه در داک شبیه دکمه شروع و جستجو رسم می‌کند",
 };

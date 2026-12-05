@@ -79,4 +79,8 @@ for (const id of CATPPUCCIN_THEMES) {
 assert.equal(THEMES["catppuccin-latte"].scheme, "light");
 assert.equal(THEMES["catppuccin-mocha"].scheme, "dark");
 
+for (const [id, tokens] of Object.entries(THEMES)) {
+  assert.ok(tokens.menu && tokens.menuBorder && tokens.menuShadow, `${id} popover tokens`);
+}
+
 console.log("check-glass: ok");

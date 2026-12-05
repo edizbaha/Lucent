@@ -1354,7 +1354,7 @@ pub const FULLSCREEN_DWELL: Duration = Duration::from_millis(650);
 const DWELL_JITTER_PX: i32 = 2;
 
 /// Pure: the cursor must rest at the docked edge, still and with no mouse button down, for
-/// `FULLSCREEN_DWELL`. A downward aim flick never qualifies: it moves, usually holds a button, and
+/// `threshold` (default `FULLSCREEN_DWELL`). A downward aim flick never qualifies: it moves, usually holds a button, and
 /// games pin the cursor to their own window centre anyway.
 #[derive(Debug, Default)]
 pub struct EdgeDwell {
@@ -1362,14 +1362,14 @@ pub struct EdgeDwell {
 }
 
 impl EdgeDwell {
-    pub fn step(&mut self, at_edge: bool, button_down: bool, cursor: POINT, now: Instant) -> bool {
+    pub fn step(&mut self, at_edge: bool, button_down: bool, cursor: POINT, now: Instant, threshold: Duration) -> bool {
         if !at_edge || button_down {
             self.since = None;
             return false;
         }
         match self.since {
             Some((p, t)) if (p.x - cursor.x).abs() <= DWELL_JITTER_PX && (p.y - cursor.y).abs() <= DWELL_JITTER_PX => {
-                now.duration_since(t) >= FULLSCREEN_DWELL
+                now.duration_since(t) >= threshold
             }
             _ => {
                 self.since = Some((cursor, now));
@@ -1654,10 +1654,17 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                     emit_hidden(&app, hidden, auto.is_hidden());
                 }
 
-                let (enabled, auto_on, edge, dwell_on, desktop_only) = {
+                let (enabled, auto_on, edge, dwell_on, dwell_ms, desktop_only) = {
                     let s = app.state::<AppState>();
                     let s = s.settings.read();
-                    (s.hide_on_fullscreen, s.auto_hide_dock, DockEdge::parse(&s.position), s.fullscreen_dwell_reveal, s.desktop_only)
+                    (
+                        s.hide_on_fullscreen,
+                        s.auto_hide_dock,
+                        DockEdge::parse(&s.position),
+                        s.fullscreen_dwell_reveal,
+                        s.fullscreen_dwell_ms,
+                        s.desktop_only,
+                    )
                 };
                 // The fullscreen rule keeps its own cadence even while auto-hide polls at 35 ms.
                 if foreground_changed || last_fullscreen_check.elapsed() >= FULLSCREEN_POLL {
@@ -1690,7 +1697,8 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                     let span = hwnd_rect(cached_hwnd).map(|w| if edge.vertical() { (w.top, w.bottom) } else { (w.left, w.right) });
                     let at_edge = matches!((monitor, span), (Some(m), Some(sp)) if at_reveal_edge(cursor, m, sp, edge));
                     if !peek {
-                        if hidden && dwell.step(at_edge, any_mouse_button_down(), cursor, now) {
+                        let threshold = Duration::from_millis(dwell_ms as u64);
+                        if hidden && dwell.step(at_edge, any_mouse_button_down(), cursor, now, threshold) {
                             peek = true;
                             peek_away = None;
                             // Revealed for real, even if auto-hide had slid the dock away before.
@@ -2272,22 +2280,27 @@ mod tests {
         let at = |ms: u64| t0 + Duration::from_millis(ms);
         let p = POINT { x: 900, y: 1079 };
         let mut d = EdgeDwell::default();
-        // Resting still with no button: fires only once 650 ms have passed.
-        assert!(!d.step(true, false, p, at(0)));
-        assert!(!d.step(true, false, POINT { x: 901, y: 1079 }, at(600)));
-        assert!(d.step(true, false, p, at(660)));
+        // Resting still with no button: fires only once the configured threshold (e.g. 650 ms or 250 ms) has passed.
+        assert!(!d.step(true, false, p, at(0), FULLSCREEN_DWELL));
+        assert!(!d.step(true, false, POINT { x: 901, y: 1079 }, at(600), FULLSCREEN_DWELL));
+        assert!(d.step(true, false, p, at(660), FULLSCREEN_DWELL));
+        let mut custom = EdgeDwell::default();
+        let short = Duration::from_millis(250);
+        assert!(!custom.step(true, false, p, at(0), short));
+        assert!(!custom.step(true, false, p, at(200), short));
+        assert!(custom.step(true, false, p, at(250), short));
         // A flick moves through the edge: every sample restarts the clock.
         let mut d = EdgeDwell::default();
         for (i, x) in (0..10).map(|i| (i, 300 + i as i32 * 80)) {
-            assert!(!d.step(true, false, POINT { x, y: 1079 }, at(i * 100)));
+            assert!(!d.step(true, false, POINT { x, y: 1079 }, at(i * 100), FULLSCREEN_DWELL));
         }
         // Holding a button (firing) or leaving the edge resets it.
         let mut d = EdgeDwell::default();
-        assert!(!d.step(true, false, p, at(0)));
-        assert!(!d.step(true, true, p, at(700)));
-        assert!(!d.step(true, false, p, at(800)));
-        assert!(!d.step(false, false, p, at(1500)));
-        assert!(!d.step(true, false, p, at(1600)));
+        assert!(!d.step(true, false, p, at(0), FULLSCREEN_DWELL));
+        assert!(!d.step(true, true, p, at(700), FULLSCREEN_DWELL));
+        assert!(!d.step(true, false, p, at(800), FULLSCREEN_DWELL));
+        assert!(!d.step(false, false, p, at(1500), FULLSCREEN_DWELL));
+        assert!(!d.step(true, false, p, at(1600), FULLSCREEN_DWELL));
     }
 
     #[test]

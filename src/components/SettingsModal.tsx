@@ -101,6 +101,8 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "general", label: "settings.dockOffset", hint: "settings.dockOffsetHint" },
   { tab: "general", label: "settings.allMonitors", hint: "settings.allMonitorsHint" },
   { tab: "general", label: "settings.hideFullscreen", hint: "settings.hideFullscreenHint" },
+  { tab: "general", label: "settings.fullscreenDwell", hint: "settings.fullscreenDwellHint" },
+  { tab: "general", label: "settings.fullscreenDwellMs", hint: "settings.fullscreenDwellMsHint" },
   { tab: "general", label: "settings.macosWindowAnimation", hint: "settings.macosWindowAnimationHint" },
   { tab: "general", label: "settings.animSpeed", hint: "settings.animSpeedHint" },
   { tab: "general", label: "settings.launchAtLogin" },
@@ -124,6 +126,7 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "appearance", label: "settings.accent" },
   { tab: "widgets", label: "settings.units" },
   { tab: "widgets", label: "settings.appsScope", hint: "settings.appsScopeHint" },
+  { tab: "widgets", label: "settings.appIconFrame", hint: "settings.appIconFrameHint" },
   { tab: "widgets", label: "settings.appsMax", hint: "settings.appsMaxHint" },
   { tab: "widgets", label: "settings.appVolumeStep", hint: "settings.appVolumeStepHint" },
   { tab: "widgets", label: "settings.appOrder", hint: "settings.appOrderHint" },
@@ -513,9 +516,33 @@ function GeneralTab({ s }: { s: Settings }) {
           <Toggle label={t("settings.hideFullscreen")} checked={s.hideOnFullscreen} onChange={(v) => update((x) => ({ ...x, hideOnFullscreen: v }))} />
         </Row>
         {s.hideOnFullscreen && (
-          <Row label={t("settings.fullscreenDwell")} hint={t("settings.fullscreenDwellHint")}>
-            <Toggle label={t("settings.fullscreenDwell")} checked={s.fullscreenDwellReveal} onChange={(v) => update((x) => ({ ...x, fullscreenDwellReveal: v }))} />
-          </Row>
+          <>
+            <Row
+              label={t("settings.fullscreenDwell")}
+              hint={t("settings.fullscreenDwellHint", { seconds: ((s.fullscreenDwellMs ?? 650) / 1000).toFixed(2) })}
+            >
+              <Toggle label={t("settings.fullscreenDwell")} checked={s.fullscreenDwellReveal} onChange={(v) => update((x) => ({ ...x, fullscreenDwellReveal: v }))} />
+            </Row>
+            {s.fullscreenDwellReveal && (
+              <Row label={t("settings.fullscreenDwellMs")} hint={t("settings.fullscreenDwellMsHint")}>
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="range"
+                    min={100}
+                    max={2000}
+                    step={50}
+                    value={s.fullscreenDwellMs ?? 650}
+                    aria-label={t("settings.fullscreenDwellMs")}
+                    onChange={(e) => update((x) => ({ ...x, fullscreenDwellMs: Number(e.target.value) }))}
+                    className="w-28 accent-[var(--set-accent)]"
+                  />
+                  <span className="w-14 text-end text-[12px] font-semibold tabular-nums">
+                    {((s.fullscreenDwellMs ?? 650) / 1000).toFixed(2)} s
+                  </span>
+                </div>
+              </Row>
+            )}
+          </>
         )}
         <Row label={t("settings.macosWindowAnimation")} hint={t("settings.macosWindowAnimationHint")}>
           <Toggle label={t("settings.macosWindowAnimation")} checked={s.macosWindowAnimation} onChange={(v) => update((x) => ({ ...x, macosWindowAnimation: v }))} />
@@ -877,6 +904,9 @@ function WidgetsTab({ s }: { s: Settings }) {
           </button>
         }
       >
+        <Row label={t("settings.appIconFrame")} hint={t("settings.appIconFrameHint")}>
+          <Toggle label={t("settings.appIconFrame")} checked={s.appIconFrame ?? false} onChange={(v) => update((x) => ({ ...x, appIconFrame: v }))} />
+        </Row>
         <Row label={t("settings.appsScope")} hint={t("settings.appsScopeHint")}>
           <Segmented
             value={s.appsScope ?? "all"}

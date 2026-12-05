@@ -1020,4 +1020,8 @@ export const nl: Dictionary = {
   "apps.changeIcon": "Pictogram wijzigen…",
   "apps.resetIcon": "Standaardpictogram herstellen",
   "apps.iconBadType": "Alleen PNG-, JPG-, WebP-, GIF- en ICO-afbeeldingen werken hier.",
+  "settings.fullscreenDwellMs": "Wachttijd aan de rand",
+  "settings.fullscreenDwellMsHint": "Hoe lang de cursor stil aan de schermrand moet blijven (0,10 – 2,00 s)",
+  "settings.appIconFrame": "Kader achter app-pictogrammen",
+  "settings.appIconFrameHint": "Tekent een afgeronde capsule achter elk dock-pictogram zoals bij Start en Zoeken",
 };

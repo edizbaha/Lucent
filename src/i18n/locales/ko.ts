@@ -1007,4 +1007,8 @@ export const ko: Dictionary = {
   "apps.changeIcon": "아이콘 변경…",
   "apps.resetIcon": "기본 아이콘으로 복원",
   "apps.iconBadType": "PNG, JPG, WebP, GIF 및 ICO 이미지만 사용할 수 있습니다.",
+  "settings.fullscreenDwellMs": "가장자리 유지 시간",
+  "settings.fullscreenDwellMsHint": "화면 가장자리에 커서를 고정해야 하는 시간 (0.10 – 2.00초)",
+  "settings.appIconFrame": "앱 아이콘 뒤 프레임",
+  "settings.appIconFrameHint": "독의 각 앱 아이콘 뒤에 시작 및 검색 버튼과 같은 둥근 캡슐 프레임을 표시합니다",
 };

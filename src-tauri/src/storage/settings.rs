@@ -167,6 +167,10 @@ impl Default for PrayerConfig {
 
 /// Default « Clair ↔ Givré » level: clear enough for the desktop to read through the glass.
 pub const DEFAULT_FROST_LEVEL: f64 = 0.2;
+/// Default, min and max dwell duration before peeking the dock over a fullscreen app (ms).
+pub const DEFAULT_FULLSCREEN_DWELL_MS: u32 = 650;
+pub const MIN_FULLSCREEN_DWELL_MS: u32 = 100;
+pub const MAX_FULLSCREEN_DWELL_MS: u32 = 2000;
 /// The dock's distance from its screen edge until the user moves it (`window_manager::EDGE_MARGIN`).
 pub const DEFAULT_DOCK_OFFSET: f64 = 10.0;
 pub const MAX_DOCK_OFFSET: f64 = 48.0;
@@ -193,8 +197,10 @@ pub struct Settings {
     /// every app window (Discord user request: « I want it showing with the wallpaper, not all times »). Off by default.
     pub desktop_only: bool,
     /// While a fullscreen app has the dock hidden, a cursor resting still at the docked edge (no
-    /// button held) for 650 ms peeks the dock. Off by default: aim flicks must never reveal it.
+    /// button held) for `fullscreen_dwell_ms` peeks the dock. Off by default: aim flicks must never reveal it.
     pub fullscreen_dwell_reveal: bool,
+    /// How long (ms) the cursor must rest still at the edge before peeking over a fullscreen app (100 .. 2000 ms).
+    pub fullscreen_dwell_ms: u32,
     /// « Masquer automatiquement le dock »: slide away when the cursor leaves, reveal at the screen edge. On for new installs.
     pub auto_hide_dock: bool,
     /// « Dock sur tous les écrans »: an extra dock on every other monitor. On by default.
@@ -238,6 +244,8 @@ pub struct Settings {
     pub apps_scope: String,
     /// Custom dock/menu app icons: lowercased app id/path -> `storage::media` file name.
     pub custom_app_icons: std::collections::HashMap<String, String>,
+    /// Draw a capsule frame (matching the Start / Search tile) behind each dock app icon.
+    pub app_icon_frame: bool,
     /// Dock app icons in this order (app ids); apps not listed follow in their usual order.
     pub app_order: Vec<String>,
     /// How many app icons the dock shows (0 = all).
@@ -304,6 +312,7 @@ impl Default for Settings {
             hide_on_fullscreen: true,
             desktop_only: false,
             fullscreen_dwell_reveal: false,
+            fullscreen_dwell_ms: DEFAULT_FULLSCREEN_DWELL_MS,
             auto_hide_dock: true,
             dock_all_monitors: true,
             glass_all_monitors: false,
@@ -328,6 +337,7 @@ impl Default for Settings {
             apps_scope: "all".into(),
             app_order: Vec::new(),
             custom_app_icons: std::collections::HashMap::new(),
+            app_icon_frame: false,
             apps_max: 0,
             app_volume_step: 5,
             win_key_search: false,
@@ -434,6 +444,7 @@ impl Settings {
             settings.taskbar_mode = "completely_hidden".into();
         }
         settings.glass_frost_level = if settings.glass_frost_level.is_finite() { settings.glass_frost_level.clamp(0.0, 1.0) } else { DEFAULT_FROST_LEVEL };
+        settings.fullscreen_dwell_ms = settings.fullscreen_dwell_ms.clamp(MIN_FULLSCREEN_DWELL_MS, MAX_FULLSCREEN_DWELL_MS);
         settings.dock_radius = if settings.dock_radius.is_finite() { settings.dock_radius.clamp(8.0, 34.0) } else { 22.0 };
         settings.glass_refraction = if settings.glass_refraction.is_finite() { settings.glass_refraction.clamp(0.5, 2.0) } else { 1.0 };
         settings.cap_custom_css();
@@ -519,6 +530,11 @@ mod tests {
         let (s, _) = Settings::parse(r#"{"schema":8,"customAppIcons":{"C:\\Apps\\Foo.exe":"frame-12.png","bad":"..\\lucent.db"}}"#);
         assert_eq!(s.custom_app_icons.get("c:\\apps\\foo.exe").map(String::as_str), Some("frame-12.png"));
         assert!(!s.custom_app_icons.contains_key("bad"));
+        let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":10,"appIconFrame":true}"#);
+        assert_eq!(s.fullscreen_dwell_ms, 100);
+        assert!(s.app_icon_frame);
+        let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":9999}"#);
+        assert_eq!(s.fullscreen_dwell_ms, 2000);
         let d = Settings::default();
         assert_eq!((d.start_button_image_path, d.start_button_width, d.start_button_fit.as_str()), (None, 1.0, "cover"));
     }

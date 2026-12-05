@@ -1007,4 +1007,8 @@ export const de: Dictionary = {
   "apps.changeIcon": "Symbol ändern…",
   "apps.resetIcon": "Standardsymbol wiederherstellen",
   "apps.iconBadType": "Hier funktionieren nur PNG-, JPG-, WebP-, GIF- und ICO-Bilder.",
+  "settings.fullscreenDwellMs": "Haltedauer am Rand",
+  "settings.fullscreenDwellMsHint": "Wie lange der Cursor still am Bildschirmrand bleiben muss (0,10 – 2,00 s)",
+  "settings.appIconFrame": "Rahmen hinter App-Symbolen",
+  "settings.appIconFrameHint": "Zeichnet eine abgerundete Kapsel hinter jedem Dock-App-Symbol wie bei Start und Suche",
 };

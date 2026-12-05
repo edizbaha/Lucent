@@ -126,6 +126,7 @@ function AppButton(props: {
   onDismissPreview: () => void;
   onChanged: () => void;
   onPickIcon: (app: AppEntry) => void;
+  framed: boolean;
   dropTarget: boolean;
   /** Bumped each time files are dropped on this icon. */
   dropCount: number;
@@ -133,7 +134,7 @@ function AppButton(props: {
   /** `translate` while an icon is dragged (this one follows the pointer, neighbours make room). */
   dragStyle?: React.CSSProperties;
 }) {
-  const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, onPickIcon, dropTarget, dropCount, drag, dragStyle } = props;
+  const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, onPickIcon, framed, dropTarget, dropCount, drag, dragStyle } = props;
   const { t } = useI18n();
   const customIcon = useCustomAppIconUrl(app);
   const nativeIcon = useIcon(app.iconKey);
@@ -313,8 +314,8 @@ function AppButton(props: {
         data-mag=""
         data-mag-label={app.name}
         data-app-id={app.id}
-        className="lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px]"
-        style={{ width: "calc(var(--lb-icon) + 12px)", ...dragStyle }}
+        className={`lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px] ${framed ? "lb-app-framed" : ""}`}
+        style={{ width: framed ? "calc(var(--lb-icon) + 14px)" : "calc(var(--lb-icon) + 12px)", ...dragStyle }}
         title={app.windows.length === 1 ? app.windows[0].title : app.name}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
@@ -466,6 +467,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   const hovered = hover ? apps.find((a) => a.id === hover.id && a.windows.length > 0) : undefined;
 
   const settings = useSettings();
+  const framed = settings?.appIconFrame ?? false;
   const ordered = orderApps(apps, settings?.appOrder ?? []);
   const shown = preview ? ordered : orderApps(ordered, [], settings?.appsMax ?? 0);
 
@@ -681,9 +683,9 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
 
   return (
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
-      <div ref={stripRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
+      <div ref={stripRef} data-mag-group="apps" className={`flex items-center ${framed ? "gap-[4px]" : "gap-[2px]"} ${vertical ? "w-full flex-col" : "h-full"}`}>
         {shown.map((app, i) => (
-          <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} onPickIcon={pickIcon} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
+          <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} onPickIcon={pickIcon} framed={framed} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
         ))}
         {apps.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>

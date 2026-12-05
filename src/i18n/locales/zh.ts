@@ -1007,4 +1007,8 @@ export const zh: Dictionary = {
   "apps.changeIcon": "更改图标…",
   "apps.resetIcon": "恢复默认图标",
   "apps.iconBadType": "此处仅支持 PNG、JPG、WebP、GIF 和 ICO 图片。",
+  "settings.fullscreenDwellMs": "边缘停留时间",
+  "settings.fullscreenDwellMsHint": "光标在屏幕边缘静止停留所需的时间（0.10 – 2.00 秒）",
+  "settings.appIconFrame": "应用图标背景框",
+  "settings.appIconFrameHint": "在 Dock 中每个应用图标后方绘制与开始和搜索按钮一致的圆角胶囊框",
 };

@@ -74,8 +74,8 @@ const SURFACE: CSSProperties = {
   borderRadius: RADIUS,
   padding: PAD,
   background: "var(--lb-menu)",
-  border: "1px solid rgb(255 255 255 / 0.14)",
-  boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.03), var(--lb-shadow)",
+  border: "1px solid var(--lb-menu-border)",
+  boxShadow: "var(--lb-menu-shadow)",
   backdropFilter: "blur(30px) saturate(170%)",
   WebkitBackdropFilter: "blur(30px) saturate(170%)",
 };

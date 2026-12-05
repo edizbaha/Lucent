@@ -10,6 +10,11 @@ function matte(id: ThemeId, tile: string, light: boolean): ThemeTokens {
   const ink = light ? "#111113" : "#F5F5F7";
   const step = (pct: number) => `color-mix(in oklch, ${tile}, ${light ? "black" : "white"} ${pct}%)`;
   const line = light ? "rgb(0 0 0 / 0.09)" : "rgb(255 255 255 / 0.12)";
+  const menuBg = `color-mix(in oklch, ${tile}, ${light ? "white" : "black"} 5%)`;
+  const menuBorder = light ? "rgb(0 0 0 / 0.12)" : "rgb(255 255 255 / 0.16)";
+  const menuShadow = light
+    ? "0 10px 30px rgb(0 0 0 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.6)"
+    : "0 12px 36px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(255 255 255 / 0.1)";
   return {
     id,
     scheme: light ? "light" : "dark",
@@ -23,7 +28,9 @@ function matte(id: ThemeId, tile: string, light: boolean): ThemeTokens {
     faint: `color-mix(in srgb, ${ink} 42%, transparent)`,
     track: line,
     backdrop: "blur(20px) saturate(140%)",
-    menu: tile,
+    menu: menuBg,
+    menuBorder,
+    menuShadow,
     shadow: light ? "0 8px 28px rgb(0 0 0 / 0.14)" : "0 10px 36px rgb(0 0 0 / 0.4)",
     usesGlassShader: false,
   };
@@ -42,11 +49,15 @@ interface CatppuccinPalette {
 
 /** Official Catppuccin flavours (Latte, Frappé, Macchiato, Mocha) mapped onto Lucent surface tokens. */
 function catppuccin(id: ThemeId, p: CatppuccinPalette, light: boolean): ThemeTokens {
+  const borderColor = `color-mix(in srgb, ${p.surface2} ${light ? 70 : 60}%, transparent)`;
+  const shadow = light
+    ? "0 8px 28px rgb(76 79 105 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.65)"
+    : "0 10px 36px rgb(17 17 27 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06)";
   return {
     id,
     scheme: light ? "light" : "dark",
     surface: p.base,
-    border: `1px solid color-mix(in srgb, ${p.surface2} ${light ? 65 : 55}%, transparent)`,
+    border: `1px solid ${borderColor}`,
     card: p.surface0,
     cardBorder: `color-mix(in srgb, ${p.surface2} ${light ? 45 : 35}%, transparent)`,
     cardHover: p.surface1,
@@ -56,9 +67,9 @@ function catppuccin(id: ThemeId, p: CatppuccinPalette, light: boolean): ThemeTok
     track: `color-mix(in srgb, ${p.surface2} 45%, transparent)`,
     backdrop: "blur(20px) saturate(140%)",
     menu: p.mantle,
-    shadow: light
-      ? "0 8px 28px rgb(76 79 105 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.65)"
-      : "0 10px 36px rgb(17 17 27 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06)",
+    menuBorder: borderColor,
+    menuShadow: shadow,
+    shadow,
     usesGlassShader: false,
   };
 }
@@ -82,6 +93,8 @@ export const THEMES: Record<ThemeId, ThemeTokens> = {
     // Popovers (tray grid, volume mixer, search, previews, menus) share the clear glossy finish:
     // a top sheen over a lighter veil, plus a specular inner lip.
     menu: "linear-gradient(180deg in oklch, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 42%, rgb(255 255 255 / 0)), rgba(28, 30, 36, 0.8)",
+    menuBorder: "rgb(255 255 255 / 0.16)",
+    menuShadow: "0 10px 36px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.2)",
     shadow: "0 10px 36px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.2)",
     usesGlassShader: true,
   },
@@ -100,6 +113,8 @@ export const THEMES: Record<ThemeId, ThemeTokens> = {
     track: "rgb(255 255 255 / 0.13)",
     backdrop: "none",
     menu: "linear-gradient(180deg in oklch, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 45%), rgba(26, 27, 32, 0.88)",
+    menuBorder: "rgb(255 255 255 / 0.14)",
+    menuShadow: "0 10px 40px rgb(0 0 0 / 0.36), inset 0 1px 0 rgb(255 255 255 / 0.12)",
     shadow: "0 10px 40px rgb(0 0 0 / 0.36), inset 0 1px 0 rgb(255 255 255 / 0.12)",
     usesGlassShader: true,
   },
@@ -118,6 +133,8 @@ export const THEMES: Record<ThemeId, ThemeTokens> = {
     track: "rgb(0 0 0 / 0.08)",
     backdrop: "blur(20px) saturate(160%)",
     menu: "oklch(98.5% 0.004 95 / 0.97)",
+    menuBorder: "rgb(0 0 0 / 0.1)",
+    menuShadow: "0 10px 30px rgb(0 0 0 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.85)",
     shadow: "0 8px 28px rgb(0 0 0 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.85)",
     usesGlassShader: false,
   },
@@ -136,6 +153,8 @@ export const THEMES: Record<ThemeId, ThemeTokens> = {
     track: "rgb(60 40 20 / 0.09)",
     backdrop: "blur(20px) saturate(140%)",
     menu: "#F0EBE4",
+    menuBorder: "rgb(60 40 20 / 0.14)",
+    menuShadow: "0 10px 30px rgb(60 40 20 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.8)",
     shadow: "0 8px 28px rgb(60 40 20 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.8)",
     usesGlassShader: false,
   },
@@ -220,6 +239,8 @@ export const THEMES: Record<ThemeId, ThemeTokens> = {
     track: "rgb(255 255 255 / 0.12)",
     backdrop: "none",
     menu: "#000000",
+    menuBorder: "rgb(255 255 255 / 0.16)",
+    menuShadow: "0 12px 36px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.08)",
     shadow: "none",
     usesGlassShader: false,
   },
@@ -240,6 +261,8 @@ export const THEMES: Record<ThemeId, ThemeTokens> = {
     track: "rgb(255 255 255 / 0.28)",
     backdrop: "none",
     menu: "linear-gradient(180deg in oklch, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 42%), rgba(24, 26, 32, 0.86)",
+    menuBorder: "rgb(255 255 255 / 0.18)",
+    menuShadow: "0 10px 36px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.14)",
     shadow: "none",
     usesGlassShader: false,
   },
@@ -338,10 +361,14 @@ export function spanWidth(span: "1x1" | "2x1" | "3x1", size: SizeTokens): number
   return units * size.unit + (units - 1) * size.gap;
 }
 
-export function applyTheme(themeId: ThemeId, sizeId: SizePreset, accent: string): void {
+export function applyTheme(themeId: ThemeId, sizeId: SizePreset, accent: string, glassTint?: GlassTint): void {
   const theme = THEMES[themeId] ?? THEMES["liquid-glass"];
   const size = SIZES[sizeId] ?? SIZES.medium;
   const root = document.documentElement;
+  const tintPalette = theme.usesGlassShader && glassTint && glassTint !== "clear" ? GLASS_TINTS[glassTint] : undefined;
+  const menu = tintPalette?.length
+    ? `linear-gradient(155deg in oklch, color-mix(in oklch, ${tintPalette[0]} 20%, transparent), color-mix(in oklch, ${tintPalette[1] ?? tintPalette[0]} 12%, transparent) 62%, transparent), ${theme.menu}`
+    : theme.menu;
   const vars: Record<string, string> = {
     "--lb-surface": theme.surface,
     "--lb-border": theme.border,
@@ -353,7 +380,9 @@ export function applyTheme(themeId: ThemeId, sizeId: SizePreset, accent: string)
     "--lb-faint": theme.faint,
     "--lb-track": theme.track,
     "--lb-backdrop": theme.backdrop,
-    "--lb-menu": theme.menu,
+    "--lb-menu": menu,
+    "--lb-menu-border": theme.menuBorder,
+    "--lb-menu-shadow": theme.menuShadow,
     "--lb-shadow": theme.shadow,
     // « Contour » off: the theme shadow without its inset lips (those read as lines).
     "--lb-shadow-drop": theme.shadow.split(/,(?![^(]*\))/).filter((p) => !p.includes("inset")).join(",") || "none",
