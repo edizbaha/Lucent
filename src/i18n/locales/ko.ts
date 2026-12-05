@@ -1011,4 +1011,8 @@ export const ko: Dictionary = {
   "settings.fullscreenDwellMsHint": "화면 가장자리에 커서를 고정해야 하는 시간 (0.10 – 2.00초)",
   "settings.appIconFrame": "앱 아이콘 뒤 프레임",
   "settings.appIconFrameHint": "독의 각 앱 아이콘 뒤에 시작 및 검색 버튼과 같은 둥근 캡슐 프레임을 표시합니다",
+  "settings.dockDisplay": "독 표시 위치",
+  "settings.dockDisplayHint": "모든 일반 창 위에 표시하거나 바탕 화면에서만 표시합니다",
+  "settings.dockDisplay.all": "모든 창",
+  "settings.dockDisplay.desktop": "바탕 화면만",
 };

@@ -1011,4 +1011,8 @@ export const ja: Dictionary = {
   "settings.fullscreenDwellMsHint": "画面の端でカーソルを静止させる時間（0.10 – 2.00 秒）",
   "settings.appIconFrame": "アプリアイコンの背景枠",
   "settings.appIconFrameHint": "ドック内の各アプリアイコンの後ろにスタート・検索ボタンと同じカプセル枠を表示します",
+  "settings.dockDisplay": "ドックを表示する対象",
+  "settings.dockDisplayHint": "すべての通常ウィンドウの上に表示するか、デスクトップのみに表示するかを選びます",
+  "settings.dockDisplay.all": "すべてのウィンドウ",
+  "settings.dockDisplay.desktop": "デスクトップのみ",
 };

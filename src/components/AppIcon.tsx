@@ -5,7 +5,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { AppWindow } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getHub } from "../engine/DataHub";
-import { appIconCandidates, customAppIconKey, findCustomAppIcon, resolveImageExtension, type AppIdentity } from "../lib/dockApps";
+import { appIconCandidates, customAppIconKey, findCustomAppIcon, findCustomAppIconFit, resolveImageExtension, type AppIdentity } from "../lib/dockApps";
 import { patchSettings, useSettings } from "../lib/hooks";
 import { ipc } from "../lib/ipc";
 
@@ -39,6 +39,22 @@ export async function saveCustomAppIcon(app: AppIdentity, file: File, badTypeMes
   return name;
 }
 
+/** Persist the custom icon fit mode ("cover" | "contain") for `app`. */
+export async function setCustomAppIconFit(app: AppIdentity, fit: "cover" | "contain"): Promise<void> {
+  const key = customAppIconKey(app);
+  if (!key) return;
+  const candidates = new Set(appIconCandidates(app));
+  await patchSettings((s) => {
+    const next: Record<string, "cover" | "contain"> = {};
+    for (const [k, v] of Object.entries(s.customAppIconFits ?? {})) {
+      const norm = k.trim().toLowerCase();
+      if (norm && !candidates.has(norm) && (v === "cover" || v === "contain")) next[norm] = v;
+    }
+    next[key] = fit;
+    return { ...s, customAppIconFits: next };
+  });
+}
+
 /** Remove any custom icon override for `app` and delete the stored media file when unreferenced. */
 export async function resetCustomAppIcon(app: AppIdentity): Promise<void> {
   const candidates = new Set(appIconCandidates(app));
@@ -59,7 +75,12 @@ export async function resetCustomAppIcon(app: AppIdentity): Promise<void> {
       const norm = k.trim().toLowerCase();
       if (norm && v && !candidates.has(norm)) next[norm] = v;
     }
-    return { ...s, customAppIcons: next };
+    const nextFits: Record<string, "cover" | "contain"> = {};
+    for (const [k, v] of Object.entries(s.customAppIconFits ?? {})) {
+      const norm = k.trim().toLowerCase();
+      if (norm && !candidates.has(norm) && (v === "cover" || v === "contain")) nextFits[norm] = v;
+    }
+    return { ...s, customAppIcons: next, customAppIconFits: nextFits };
   });
   const stillUsed = new Set(Object.values(remaining));
   for (const name of removedNames) {
@@ -67,10 +88,12 @@ export async function resetCustomAppIcon(app: AppIdentity): Promise<void> {
   }
 }
 
-export function useCustomAppIconUrl(app: AppIdentity): string | null {
-  const customAppIcons = useSettings()?.customAppIcons;
-  const name = findCustomAppIcon(customAppIcons, appIconCandidates(app));
-  return name ? convertFileSrc(name, "wgmedia") : null;
+export function useCustomAppIcon(app: AppIdentity): { url: string | null; fit: "cover" | "contain" } {
+  const settings = useSettings();
+  const candidates = appIconCandidates(app);
+  const name = findCustomAppIcon(settings?.customAppIcons, candidates);
+  const fit = findCustomAppIconFit(settings?.customAppIconFits, candidates);
+  return { url: name ? convertFileSrc(name, "wgmedia") : null, fit };
 }
 
 export function useIcon(path: string): string | null {
@@ -105,8 +128,10 @@ export function AppIcon({
   size?: number;
   overrideKeys?: readonly (string | null | undefined)[];
 }) {
-  const customAppIcons = useSettings()?.customAppIcons;
-  const customName = findCustomAppIcon(customAppIcons, [iconKey, ...(overrideKeys ?? [])]);
+  const settings = useSettings();
+  const keys = [iconKey, ...(overrideKeys ?? [])];
+  const customName = findCustomAppIcon(settings?.customAppIcons, keys);
+  const customFit = findCustomAppIconFit(settings?.customAppIconFits, keys);
   const customUrl = customName ? convertFileSrc(customName, "wgmedia") : null;
   const url = useIcon(iconKey);
   const shown = customUrl ?? url;
@@ -114,7 +139,7 @@ export function AppIcon({
     <img
       src={shown}
       alt=""
-      className={`shrink-0 object-contain ${customUrl ? "rounded-[5px]" : ""}`}
+      className={`shrink-0 ${customUrl ? (customFit === "cover" ? "rounded-[5px] object-cover" : "rounded-[5px] object-contain") : "object-contain"}`}
       style={{ width: size, height: size }}
       draggable={false}
     />

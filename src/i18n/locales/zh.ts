@@ -1011,4 +1011,8 @@ export const zh: Dictionary = {
   "settings.fullscreenDwellMsHint": "光标在屏幕边缘静止停留所需的时间（0.10 – 2.00 秒）",
   "settings.appIconFrame": "应用图标背景框",
   "settings.appIconFrameHint": "在 Dock 中每个应用图标后方绘制与开始和搜索按钮一致的圆角胶囊框",
+  "settings.dockDisplay": "Dock 显示范围",
+  "settings.dockDisplayHint": "在所有常规窗口上方显示（全屏电影/游戏由下方选项隐藏），或仅在桌面显示",
+  "settings.dockDisplay.all": "所有窗口",
+  "settings.dockDisplay.desktop": "仅桌面",
 };

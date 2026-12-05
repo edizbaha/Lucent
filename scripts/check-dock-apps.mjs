@@ -1,6 +1,6 @@
 // Self-check for src/lib/dockApps.ts (Node >= 23 strips the TypeScript types): node scripts/check-dock-apps.mjs
 import assert from "node:assert/strict";
-import { appIconCandidates, customAppIconKey, exeKey, findCustomAppIcon, moveId, orderApps, resolveImageExtension, stepVolume } from "../src/lib/dockApps.ts";
+import { appIconCandidates, customAppIconKey, exeKey, findCustomAppIcon, findCustomAppIconFit, moveId, orderApps, resolveImageExtension, stepVolume } from "../src/lib/dockApps.ts";
 
 // Volume step: wheel up = louder, clamped to 0..100, only 1 / 2 / 5.
 assert.equal(stepVolume(40, -100, 5), 45);
@@ -49,5 +49,7 @@ assert.equal(
   "frame-99.png",
 );
 assert.equal(findCustomAppIcon({}, appIconCandidates(sampleApp)), null);
+assert.equal(findCustomAppIconFit({ "C:\\Apps\\Foo.EXE": "cover" }, appIconCandidates(sampleApp)), "cover");
+assert.equal(findCustomAppIconFit({}, appIconCandidates(sampleApp)), "contain");
 
 console.log("dock apps: ok");

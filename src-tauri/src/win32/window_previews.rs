@@ -63,6 +63,24 @@ fn hwnd_of(raw: i64) -> HWND {
     HWND(raw as isize as *mut core::ffi::c_void)
 }
 
+/// Last successful thumbnail per HWND, so minimized windows keep showing their most recent frame.
+static LAST_THUMBNAILS: once_cell::sync::Lazy<parking_lot::Mutex<crate::lru::LruCache<String>>> =
+    once_cell::sync::Lazy::new(|| parking_lot::Mutex::new(crate::lru::LruCache::new(64)));
+
+/// Crop `pixels` (full `w x h` BGRA buffer) to `crop` and return an opaque RGBA buffer when non-blank.
+fn extract_rgba(pixels: &[u8], w: i32, crop: (i32, i32, i32, i32)) -> Option<Vec<u8>> {
+    let (cl, ct, cw, ch) = crop;
+    let mut rgba = Vec::with_capacity((cw * ch * 4) as usize);
+    for y in ct..ct + ch {
+        let row = &pixels[((y * w + cl) * 4) as usize..((y * w + cl + cw) * 4) as usize];
+        for p in row.chunks_exact(4) {
+            // GDI leaves alpha undefined: the thumbnail is opaque.
+            rgba.extend_from_slice(&[p[2], p[1], p[0], 255]);
+        }
+    }
+    (!is_blank(&rgba)).then_some(rgba)
+}
+
 /// Render `hwnd` into a scaled PNG data URL.
 fn capture(hwnd: HWND) -> Option<String> {
     unsafe {
@@ -106,29 +124,24 @@ fn capture(hwnd: HWND) -> Option<String> {
             return None;
         };
         let old = SelectObject(dc, bitmap.into());
-        let printed = PrintWindow(hwnd, dc, PW_RENDERFULLCONTENT).as_bool();
-        let pixels = if printed && !bits.is_null() {
-            Some(std::slice::from_raw_parts(bits as *const u8, (w * h * 4) as usize).to_vec())
-        } else {
-            None
-        };
+        let len = (w * h * 4) as usize;
+        // Try GPU/DirectComposition capture first, then classic PrintWindow(0) if it returns false or blank.
+        let mut rgba = None;
+        for flags in [PW_RENDERFULLCONTENT, PRINT_WINDOW_FLAGS(0)] {
+            if PrintWindow(hwnd, dc, flags).as_bool() && !bits.is_null() {
+                let pixels = std::slice::from_raw_parts(bits as *const u8, len);
+                if let Some(buf) = extract_rgba(pixels, w, crop) {
+                    rgba = Some(buf);
+                    break;
+                }
+            }
+        }
         SelectObject(dc, old);
         let _ = DeleteObject(bitmap.into());
         let _ = DeleteDC(dc);
-        let pixels = pixels?;
 
-        let (cl, ct, cw, ch) = crop;
-        let mut rgba = Vec::with_capacity((cw * ch * 4) as usize);
-        for y in ct..ct + ch {
-            let row = &pixels[((y * w + cl) * 4) as usize..((y * w + cl + cw) * 4) as usize];
-            for p in row.chunks_exact(4) {
-                // GDI leaves alpha undefined: the thumbnail is opaque.
-                rgba.extend_from_slice(&[p[2], p[1], p[0], 255]);
-            }
-        }
-        if is_blank(&rgba) {
-            return None;
-        }
+        let rgba = rgba?;
+        let (_, _, cw, ch) = crop;
         let full = image::RgbaImage::from_raw(cw as u32, ch as u32, rgba)?;
         let (tw, th) = fit(cw as u32, ch as u32, MAX_W, MAX_H);
         let small = image::imageops::resize(&full, tw, th, image::imageops::FilterType::Triangle);
@@ -138,17 +151,27 @@ fn capture(hwnd: HWND) -> Option<String> {
     }
 }
 
-/// Every open window of the dock entry `app_id`, with a fresh thumbnail each.
+/// Every open window of the dock entry `app_id`, with a fresh thumbnail each (or the last cached one when minimized).
 pub fn previews(app_id: &str) -> Vec<WindowPreview> {
     let Some(app) = apps_enum::list_apps().into_iter().find(|a| a.id == app_id) else { return Vec::new() };
     app.windows
         .into_iter()
-        .map(|w| WindowPreview {
-            thumbnail: capture(hwnd_of(w.hwnd)),
-            hwnd: w.hwnd,
-            title: w.title,
-            is_minimized: w.is_minimized,
-            is_active: w.is_active,
+        .map(|w| {
+            let key = w.hwnd.to_string();
+            let thumbnail = match capture(hwnd_of(w.hwnd)) {
+                Some(url) => {
+                    LAST_THUMBNAILS.lock().insert(key, url.clone());
+                    Some(url)
+                }
+                None => LAST_THUMBNAILS.lock().get(&key),
+            };
+            WindowPreview {
+                thumbnail,
+                hwnd: w.hwnd,
+                title: w.title,
+                is_minimized: w.is_minimized,
+                is_active: w.is_active,
+            }
         })
         .collect()
 }

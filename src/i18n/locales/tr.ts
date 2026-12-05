@@ -1011,4 +1011,8 @@ export const tr: Dictionary = {
   "apps.changeIcon": "Simgeyi değiştir…",
   "apps.resetIcon": "Varsayılan simgeye dön",
   "apps.iconBadType": "Burada yalnızca PNG, JPG, WebP, GIF ve ICO resimleri çalışır.",
+  "settings.dockDisplay": "Dock görünürlüğü",
+  "settings.dockDisplayHint": "Normal ve büyütülmüş tüm pencerelerde gösterir (tam ekran film/oyunda alttaki ayar gizler) veya yalnızca masaüstünde gösterir",
+  "settings.dockDisplay.all": "Tüm pencerelerde",
+  "settings.dockDisplay.desktop": "Yalnızca masaüstünde",
 };

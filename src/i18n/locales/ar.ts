@@ -1011,4 +1011,8 @@ export const ar: Dictionary = {
   "settings.fullscreenDwellMsHint": "المدة التي يجب أن يثبت فيها المؤشر عند حافة الشاشة (0.10 – 2.00 ث)",
   "settings.appIconFrame": "إطار خلف أيقونات التطبيقات",
   "settings.appIconFrameHint": "يرسم إطارًا مستديرًا خلف كل أيقونة تطبيق في الشريط مثل زر البدء والبحث",
+  "settings.dockDisplay": "إظهار الشريط فوق",
+  "settings.dockDisplayHint": "إظهار الشريط فوق جميع النوافذ العادية أو على سطح المكتب فقط",
+  "settings.dockDisplay.all": "كل النوافذ",
+  "settings.dockDisplay.desktop": "سطح المكتب فقط",
 };

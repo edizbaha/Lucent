@@ -1011,4 +1011,8 @@ export const ru: Dictionary = {
   "settings.fullscreenDwellMsHint": "Сколько курсор должен оставаться неподвижным у края экрана (0,10 – 2,00 с)",
   "settings.appIconFrame": "Рамка за значками приложений",
   "settings.appIconFrameHint": "Рисует скруглённую капсулу за каждым значком в доке, как у кнопок Пуск и Поиск",
+  "settings.dockDisplay": "Показывать док поверх",
+  "settings.dockDisplayHint": "Показывать панель поверх всех обычных окон или только на рабочем столе",
+  "settings.dockDisplay.all": "Всех окон",
+  "settings.dockDisplay.desktop": "Только рабочий стол",
 };

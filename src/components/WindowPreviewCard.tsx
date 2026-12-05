@@ -60,10 +60,12 @@ export function WindowPreviewCard(props: {
         .getAppWindowPreviews(app.id)
         .then((list) => {
           if (!alive) return;
-          cache.set(app.id, list);
+          const prev = new Map((cache.get(app.id) ?? []).map((w) => [w.hwnd, w.thumbnail]));
+          const merged = list.map((w) => (w.thumbnail ? w : { ...w, thumbnail: prev.get(w.hwnd) ?? null }));
+          cache.set(app.id, merged);
           if (cache.size > 24) cache.delete(cache.keys().next().value as string);
-          setItems(list);
-          if (list.length === 0) onDone();
+          setItems(merged);
+          if (merged.length === 0) onDone();
         })
         .catch(() => undefined)
         .finally(() => {
@@ -199,11 +201,26 @@ export function WindowPreviewCard(props: {
                   if (el) boxes.current.set(w.hwnd, el);
                   else boxes.current.delete(w.hwnd);
                 }}
-                className="flex items-center justify-center overflow-hidden"
+                className="relative flex items-center justify-center overflow-hidden"
                 style={{ width: THUMB_W, height: THUMB_H, borderRadius: ITEM_RADIUS - ITEM_PAD, background: "rgb(0 0 0 / 0.28)" }}
               >
                 {w.thumbnail ? (
-                  <img src={w.thumbnail} alt="" draggable={false} className="max-h-full max-w-full object-contain" />
+                  <>
+                    <img
+                      src={w.thumbnail}
+                      alt=""
+                      draggable={false}
+                      className={`max-h-full max-w-full object-contain ${w.isMinimized ? "opacity-75" : ""}`}
+                    />
+                    {w.isMinimized && (
+                      <span
+                        className="pointer-events-none absolute bottom-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                        style={{ background: "rgb(0 0 0 / 0.65)", color: "#fff" }}
+                      >
+                        {t("preview.minimized")}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   <span className="flex flex-col items-center gap-1.5 lb-muted">
                     <AppIcon iconKey={app.iconKey} overrideKeys={appIconCandidates(app)} size={36} />

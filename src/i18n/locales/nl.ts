@@ -1024,4 +1024,8 @@ export const nl: Dictionary = {
   "settings.fullscreenDwellMsHint": "Hoe lang de cursor stil aan de schermrand moet blijven (0,10 – 2,00 s)",
   "settings.appIconFrame": "Kader achter app-pictogrammen",
   "settings.appIconFrameHint": "Tekent een afgeronde capsule achter elk dock-pictogram zoals bij Start en Zoeken",
+  "settings.dockDisplay": "Dock tonen boven",
+  "settings.dockDisplayHint": "Toont de balk boven alle normale vensters of alleen op het bureaublad",
+  "settings.dockDisplay.all": "Alle vensters",
+  "settings.dockDisplay.desktop": "Alleen bureaublad",
 };

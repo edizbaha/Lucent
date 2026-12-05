@@ -1011,4 +1011,8 @@ export const es: Dictionary = {
   "settings.fullscreenDwellMsHint": "Cuánto tiempo debe permanecer quieto el cursor en el borde (0,10 – 2,00 s)",
   "settings.appIconFrame": "Marco detrás de los iconos de apps",
   "settings.appIconFrameHint": "Dibuja un marco redondeado detrás de cada icono del dock como en Inicio y Búsqueda",
+  "settings.dockDisplay": "Mostrar dock sobre",
+  "settings.dockDisplayHint": "Muestra la barra sobre todas las ventanas normales o solo en el escritorio",
+  "settings.dockDisplay.all": "Todas las ventanas",
+  "settings.dockDisplay.desktop": "Solo escritorio",
 };

@@ -1627,6 +1627,19 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                     }
                     taskbar::enforce_hidden();
                     graphics::dxgi_capture::verify_affinity();
+                    // Keep the dock and extra docks topmost over normal windows (even if another topmost app
+                    // pushed itself above without triggering a foreground event), unless our own modal is focused.
+                    if !hidden && !auto.is_hidden() {
+                        let own_fg = foreground_info(unsafe { GetForegroundWindow() }).is_some_and(|fg| fg.own_process);
+                        if !own_fg {
+                            show_overlays(&dock, app.get_webview_window("toast").as_ref());
+                            for window in extra_docks(&app) {
+                                if !extra_hidden.get(window.label()).copied().unwrap_or(false) {
+                                    show_no_activate(&window);
+                                }
+                            }
+                        }
+                    }
                     // A screen plugged in or out: add / drop its extra dock.
                     let count = app.available_monitors().map(|m| m.len()).unwrap_or(0);
                     if last_monitor_count != 0 && count != last_monitor_count {
@@ -1807,6 +1820,11 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                             // The app that just lost the foreground may have been topmost: keep the
                             // overlays above whatever took over (raw Win32, never activates).
                             show_overlays(&dock, toast.as_ref());
+                            for window in extra_docks(&app) {
+                                if !extra_hidden.get(window.label()).copied().unwrap_or(false) {
+                                    show_no_activate(&window);
+                                }
+                            }
                         }
                     }
                     continue;

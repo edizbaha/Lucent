@@ -95,3 +95,12 @@ export function findCustomAppIcon(
   }
   return null;
 }
+
+/** Look up a custom icon's fit mode ("cover" | "contain"), defaulting to "contain". */
+export function findCustomAppIconFit(
+  map: Record<string, "cover" | "contain"> | undefined,
+  keys: readonly (string | null | undefined)[],
+): "cover" | "contain" {
+  const hit = findCustomAppIcon(map, keys);
+  return hit === "cover" ? "cover" : "contain";
+}

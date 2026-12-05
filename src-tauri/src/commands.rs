@@ -61,6 +61,9 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings:
     {
         window_manager::relayout_and_broadcast(&app);
     }
+    if previous.desktop_only != settings.desktop_only || previous.hide_on_fullscreen != settings.hide_on_fullscreen {
+        window_manager::notify_foreground_changed();
+    }
     if previous.search_hotkey != settings.search_hotkey {
         crate::win32::sentinel::set_search_hotkey(settings.search_hotkey);
     }

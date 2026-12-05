@@ -244,6 +244,8 @@ pub struct Settings {
     pub apps_scope: String,
     /// Custom dock/menu app icons: lowercased app id/path -> `storage::media` file name.
     pub custom_app_icons: std::collections::HashMap<String, String>,
+    /// Per-app custom icon fit mode: lowercased app id/path -> "cover" | "contain".
+    pub custom_app_icon_fits: std::collections::HashMap<String, String>,
     /// Draw a capsule frame (matching the Start / Search tile) behind each dock app icon.
     pub app_icon_frame: bool,
     /// Dock app icons in this order (app ids); apps not listed follow in their usual order.
@@ -337,6 +339,7 @@ impl Default for Settings {
             apps_scope: "all".into(),
             app_order: Vec::new(),
             custom_app_icons: std::collections::HashMap::new(),
+            custom_app_icon_fits: std::collections::HashMap::new(),
             app_icon_frame: false,
             apps_max: 0,
             app_volume_step: 5,
@@ -465,6 +468,14 @@ impl Settings {
                 (!key.is_empty() && crate::storage::media::valid_name(&v)).then_some((key, v))
             })
             .collect();
+        settings.custom_app_icon_fits = settings
+            .custom_app_icon_fits
+            .into_iter()
+            .filter_map(|(k, v)| {
+                let key = k.trim().to_ascii_lowercase();
+                (!key.is_empty() && matches!(v.as_str(), "cover" | "contain")).then_some((key, v))
+            })
+            .collect();
         if settings.start_button_fit != "contain" {
             settings.start_button_fit = "cover".into();
         }
@@ -527,9 +538,11 @@ mod tests {
         let (s, _) = Settings::parse(r#"{"schema":7,"startButtonImagePath":"..\lucent.db","startButtonFit":"stretch"}"#);
         assert_eq!(s.start_button_image_path, None);
         assert_eq!(s.start_button_fit, "cover");
-        let (s, _) = Settings::parse(r#"{"schema":8,"customAppIcons":{"C:\\Apps\\Foo.exe":"frame-12.png","bad":"..\\lucent.db"}}"#);
+        let (s, _) = Settings::parse(r#"{"schema":8,"customAppIcons":{"C:\\Apps\\Foo.exe":"frame-12.png","bad":"..\\lucent.db"},"customAppIconFits":{"C:\\Apps\\Foo.exe":"cover","bad":"stretch"}}"#);
         assert_eq!(s.custom_app_icons.get("c:\\apps\\foo.exe").map(String::as_str), Some("frame-12.png"));
         assert!(!s.custom_app_icons.contains_key("bad"));
+        assert_eq!(s.custom_app_icon_fits.get("c:\\apps\\foo.exe").map(String::as_str), Some("cover"));
+        assert!(!s.custom_app_icon_fits.contains_key("bad"));
         let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":10,"appIconFrame":true}"#);
         assert_eq!(s.fullscreen_dwell_ms, 100);
         assert!(s.app_icon_frame);

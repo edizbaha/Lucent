@@ -12,7 +12,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AppWindow as AppWindowIcon, Clock, FolderOpen, ImagePlus, OctagonX, Pin, PinOff, Plus, RotateCcw, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { APP_ICON_ACCEPT, resetCustomAppIcon, saveCustomAppIcon, useCustomAppIconUrl } from "../components/AppIcon";
+import { APP_ICON_ACCEPT, resetCustomAppIcon, saveCustomAppIcon, setCustomAppIconFit, useCustomAppIcon } from "../components/AppIcon";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Popover } from "../components/ui";
 import { WindowPreviewCard } from "../components/WindowPreviewCard";
@@ -136,7 +136,7 @@ function AppButton(props: {
 }) {
   const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, onPickIcon, framed, dropTarget, dropCount, drag, dragStyle } = props;
   const { t } = useI18n();
-  const customIcon = useCustomAppIconUrl(app);
+  const { url: customIcon, fit: customFit } = useCustomAppIcon(app);
   const nativeIcon = useIcon(app.iconKey);
   const icon = customIcon ?? nativeIcon;
   const [menu, setMenu] = useState(false);
@@ -291,7 +291,11 @@ function AppButton(props: {
         },
     { id: "change-icon", label: t("apps.changeIcon"), icon: ImagePlus, separatorBefore: true, onSelect: () => onPickIcon(app) },
     ...(customIcon
-      ? [{ id: "reset-icon", label: t("apps.resetIcon"), icon: RotateCcw, onSelect: () => void resetCustomAppIcon(app).catch((e) => onError(errorMessage(e))) }]
+      ? [
+          { id: "icon-cover", label: t("frame.cover"), checked: customFit === "cover", onSelect: () => void setCustomAppIconFit(app, "cover").catch((e) => onError(errorMessage(e))) },
+          { id: "icon-contain", label: t("frame.contain"), checked: customFit === "contain", onSelect: () => void setCustomAppIconFit(app, "contain").catch((e) => onError(errorMessage(e))) },
+          { id: "reset-icon", label: t("apps.resetIcon"), icon: RotateCcw, onSelect: () => void resetCustomAppIcon(app).catch((e) => onError(errorMessage(e))) },
+        ]
       : []),
     // Any program, not only the ones Lucent found: Windows' open dialog (.exe / .lnk).
     {
@@ -361,7 +365,7 @@ function AppButton(props: {
               src={icon}
               alt=""
               draggable={false}
-              className={`${imgClass} ${customIcon ? "rounded-[6px] object-contain" : ""}`}
+              className={`${imgClass} ${customIcon ? (customFit === "cover" ? "rounded-[7px] object-cover" : "rounded-[7px] object-contain") : ""}`}
               style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", opacity: allMinimized ? 0.72 : 1, imageRendering: "auto" }}
             />
           ) : (

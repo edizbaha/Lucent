@@ -150,6 +150,8 @@ export interface Settings {
   appOrder: string[];
   /** Custom dock/menu app icons: lowercased app id/path -> stored media file name (`wgmedia://`). */
   customAppIcons?: Record<string, string>;
+  /** Per-app custom icon fit mode ("contain" by default, "cover" fills the icon box). */
+  customAppIconFits?: Record<string, "cover" | "contain">;
   /** Draw a capsule frame (matching the Start / Search tile) behind each dock app icon. */
   appIconFrame?: boolean;
   /** How many app icons the dock shows (0 = all). */

@@ -41,7 +41,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { availableMonitors, primaryMonitor } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BrandGlyph } from "./ui";
-import { APP_ICON_ACCEPT, AppIcon, resetCustomAppIcon, saveCustomAppIcon } from "./AppIcon";
+import { APP_ICON_ACCEPT, AppIcon, resetCustomAppIcon, saveCustomAppIcon, setCustomAppIconFit } from "./AppIcon";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
 import { MotionPresets, TintDrop } from "./SetupWizard";
@@ -56,7 +56,7 @@ import { patchSettings, useSettings } from "../lib/hooks";
 import { clamp, formatPercent } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useAmbientColors } from "../lib/useAmbient";
-import { APP_VOLUME_STEPS, appIconCandidates, findCustomAppIcon, moveId, orderApps } from "../lib/dockApps";
+import { APP_VOLUME_STEPS, appIconCandidates, findCustomAppIcon, findCustomAppIconFit, moveId, orderApps } from "../lib/dockApps";
 import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
 import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/lucent";
@@ -100,6 +100,7 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "general", label: "settings.barStyle", hint: "settings.barStyleHint" },
   { tab: "general", label: "settings.dockOffset", hint: "settings.dockOffsetHint" },
   { tab: "general", label: "settings.allMonitors", hint: "settings.allMonitorsHint" },
+  { tab: "general", label: "settings.dockDisplay", hint: "settings.dockDisplayHint" },
   { tab: "general", label: "settings.hideFullscreen", hint: "settings.hideFullscreenHint" },
   { tab: "general", label: "settings.fullscreenDwell", hint: "settings.fullscreenDwellHint" },
   { tab: "general", label: "settings.fullscreenDwellMs", hint: "settings.fullscreenDwellMsHint" },
@@ -509,8 +510,15 @@ function GeneralTab({ s }: { s: Settings }) {
             <Toggle label={t("settings.glassAllMonitors")} checked={s.glassAllMonitors ?? false} onChange={(v) => update((x) => ({ ...x, glassAllMonitors: v }))} />
           </Row>
         )}
-        <Row label={t("settings.desktopOnly")} hint={t("settings.desktopOnlyHint")}>
-          <Toggle label={t("settings.desktopOnly")} checked={s.desktopOnly ?? false} onChange={(v) => update((x) => ({ ...x, desktopOnly: v }))} />
+        <Row label={t("settings.dockDisplay")} hint={t("settings.dockDisplayHint")}>
+          <Segmented
+            value={s.desktopOnly ? "desktop" : "all"}
+            options={[
+              { value: "all", label: t("settings.dockDisplay.all") },
+              { value: "desktop", label: t("settings.dockDisplay.desktop") },
+            ]}
+            onChange={(v) => update((x) => ({ ...x, desktopOnly: v === "desktop" }))}
+          />
         </Row>
         <Row label={t("settings.hideFullscreen")} hint={t("settings.hideFullscreenHint")}>
           <Toggle label={t("settings.hideFullscreen")} checked={s.hideOnFullscreen} onChange={(v) => update((x) => ({ ...x, hideOnFullscreen: v }))} />
@@ -829,20 +837,30 @@ function AppOrderSection({ s }: { s: Settings }) {
         {ordered.map((a, i) => {
           const candidates = appIconCandidates(a);
           const hasCustom = findCustomAppIcon(s.customAppIcons, candidates) !== null;
+          const fit = findCustomAppIconFit(s.customAppIconFits, candidates);
           return (
             <li key={a.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1" style={{ opacity: max > 0 && i >= max ? 0.45 : 1 }}>
               <span className="w-5 shrink-0 text-end text-[11px] tabular-nums lb-muted">{i + 1}</span>
               <AppIcon iconKey={a.iconKey} overrideKeys={candidates} size={20} />
               <span className="min-w-0 flex-1 truncate text-[12.5px]">{a.name}</span>
               {hasCustom && (
-                <button
-                  className={arrow}
-                  aria-label={t("apps.resetIcon")}
-                  title={t("apps.resetIcon")}
-                  onClick={() => void resetCustomAppIcon(a).catch((err) => setIconErr(errorMessage(err)))}
-                >
-                  <RotateCcw size={13} strokeWidth={2.2} />
-                </button>
+                <>
+                  <button
+                    className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2 py-1 text-[11px] font-medium"
+                    title={fit === "cover" ? t("frame.contain") : t("frame.cover")}
+                    onClick={() => void setCustomAppIconFit(a, fit === "cover" ? "contain" : "cover").catch((err) => setIconErr(errorMessage(err)))}
+                  >
+                    {fit === "cover" ? t("frame.cover") : t("frame.contain")}
+                  </button>
+                  <button
+                    className={arrow}
+                    aria-label={t("apps.resetIcon")}
+                    title={t("apps.resetIcon")}
+                    onClick={() => void resetCustomAppIcon(a).catch((err) => setIconErr(errorMessage(err)))}
+                  >
+                    <RotateCcw size={13} strokeWidth={2.2} />
+                  </button>
+                </>
               )}
               <button
                 className={arrow}

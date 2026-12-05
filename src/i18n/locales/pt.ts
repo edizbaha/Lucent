@@ -1011,4 +1011,8 @@ export const pt: Dictionary = {
   "settings.fullscreenDwellMsHint": "Quanto tempo o cursor deve ficar parado na borda da tela (0,10 – 2,00 s)",
   "settings.appIconFrame": "Moldura atrás dos ícones",
   "settings.appIconFrameHint": "Desenha uma cápsula arredondada atrás de cada ícone do dock como nos botões Iniciar e Buscar",
+  "settings.dockDisplay": "Mostrar dock sobre",
+  "settings.dockDisplayHint": "Mostra a barra sobre todas as janelas normais ou apenas na área de trabalho",
+  "settings.dockDisplay.all": "Todas as janelas",
+  "settings.dockDisplay.desktop": "Apenas área de trabalho",
 };

@@ -944,7 +944,7 @@ async fn fetch_api_counter(ctx: &Ctx) -> R<Outcome> {
 // Weather (Open-Meteo, no key) & calendar
 // ---------------------------------------------------------------------------------------------
 
-async fn fetch_weather(ctx: &Ctx) -> R<Outcome> {
+async fn fetch_weather_open_meteo(ctx: &Ctx) -> R<Outcome> {
     let p = &ctx.settings.providers;
     let unit = if p.weather_fahrenheit { "fahrenheit" } else { "celsius" };
     let v = send_json(CLIENT.get("https://api.open-meteo.com/v1/forecast").query(&[
@@ -1001,31 +1001,210 @@ async fn fetch_weather(ctx: &Ctx) -> R<Outcome> {
     })))
 }
 
-/// Open-Meteo geocoding (free, no key): city auto-complete for weather and prayer times.
+/// Map a MET Norway `symbol_code` (e.g. `partlycloudy_day`, `lightrain`) to a WMO weather code.
+fn met_symbol_to_wmo(symbol: &str) -> u32 {
+    let base = symbol
+        .trim()
+        .strip_suffix("_day")
+        .or_else(|| symbol.trim().strip_suffix("_night"))
+        .or_else(|| symbol.trim().strip_suffix("_polartwilight"))
+        .unwrap_or(symbol.trim());
+    match base {
+        "clearsky" => 0,
+        "fair" => 1,
+        "partlycloudy" => 2,
+        "cloudy" => 3,
+        "fog" => 45,
+        s if s.contains("thunder") => 95,
+        s if s.contains("snow") || s.contains("sleet") => 71,
+        s if s.contains("drizzle") => 51,
+        s if s.contains("rain") => 61,
+        _ => 3,
+    }
+}
+
+fn convert_temp(celsius: f64, fahrenheit: bool) -> f64 {
+    if fahrenheit { (celsius * 9.0 / 5.0 + 32.0).round() } else { (celsius * 10.0).round() / 10.0 }
+}
+
+fn parse_met_no_weather(v: &Value, city: &str, fahrenheit: bool) -> R<Outcome> {
+    let series = path(v, "properties.timeseries")
+        .and_then(|t| t.as_array())
+        .ok_or_else(|| "MET Norway: missing timeseries".to_string())?;
+    let now_utc = Utc::now();
+    let start = series
+        .iter()
+        .position(|entry| {
+            entry["time"]
+                .as_str()
+                .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+                .is_some_and(|dt| dt.with_timezone(&Utc) >= now_utc - ChronoDuration::minutes(50))
+        })
+        .unwrap_or(0);
+    let current_entry = series.get(start).ok_or_else(|| "MET Norway: empty forecast".to_string())?;
+    let current_symbol = path(current_entry, "data.next_1_hours.summary.symbol_code")
+        .or_else(|| path(current_entry, "data.next_6_hours.summary.symbol_code"))
+        .or_else(|| path(current_entry, "data.next_12_hours.summary.symbol_code"))
+        .and_then(|s| s.as_str())
+        .unwrap_or("cloudy");
+    let is_day = if current_symbol.ends_with("_night") {
+        false
+    } else if current_symbol.ends_with("_day") {
+        true
+    } else {
+        let h = Local::now().hour();
+        (6..20).contains(&h)
+    };
+    let current_temp = path(current_entry, "data.instant.details.air_temperature")
+        .and_then(num)
+        .map(|c| convert_temp(c, fahrenheit));
+    let current_code = Some(met_symbol_to_wmo(current_symbol));
+
+    let hourly: Vec<Value> = series
+        .iter()
+        .skip(start)
+        .take(12)
+        .map(|entry| {
+            let sym = path(entry, "data.next_1_hours.summary.symbol_code")
+                .or_else(|| path(entry, "data.next_6_hours.summary.symbol_code"))
+                .and_then(|s| s.as_str())
+                .unwrap_or("cloudy");
+            let temp = path(entry, "data.instant.details.air_temperature")
+                .and_then(num)
+                .map(|c| convert_temp(c, fahrenheit));
+            let precip_mm = path(entry, "data.next_1_hours.details.precipitation_amount").and_then(num);
+            json!({
+                "time": entry["time"],
+                "temp": temp,
+                "code": met_symbol_to_wmo(sym),
+                "precip": precip_mm.map(|mm| if mm > 0.0 { 80 } else { 0 }),
+            })
+        })
+        .collect();
+
+    // Group timeseries by local calendar date for up to 7 daily min/max entries.
+    let mut by_day: std::collections::BTreeMap<String, (f64, f64, Vec<u32>)> = std::collections::BTreeMap::new();
+    for entry in series.iter().skip(start) {
+        let Some(dt) = entry["time"].as_str().and_then(|s| DateTime::parse_from_rfc3339(s).ok()) else { continue };
+        let local_dt = dt.with_timezone(&Local);
+        let date = local_dt.format("%Y-%m-%d").to_string();
+        let Some(c) = path(entry, "data.instant.details.air_temperature").and_then(num) else { continue };
+        let temp = convert_temp(c, fahrenheit);
+        let sym = path(entry, "data.next_6_hours.summary.symbol_code")
+            .or_else(|| path(entry, "data.next_1_hours.summary.symbol_code"))
+            .or_else(|| path(entry, "data.next_12_hours.summary.symbol_code"))
+            .and_then(|s| s.as_str())
+            .unwrap_or("cloudy");
+        let code = met_symbol_to_wmo(sym);
+        by_day
+            .entry(date)
+            .and_modify(|(lo, hi, codes)| {
+                *lo = lo.min(temp);
+                *hi = hi.max(temp);
+                codes.push(code);
+            })
+            .or_insert((temp, temp, vec![code]));
+    }
+    let daily: Vec<Value> = by_day
+        .into_iter()
+        .take(7)
+        .map(|(date, (lo, hi, codes))| {
+            let mid_code = codes.get(codes.len() / 2).copied().unwrap_or(3);
+            json!({ "date": date, "code": mid_code, "high": hi, "low": lo })
+        })
+        .collect();
+    let high = daily.first().and_then(|d| d["high"].as_f64()).or(current_temp);
+    let low = daily.first().and_then(|d| d["low"].as_f64()).or(current_temp);
+
+    Ok(Outcome::Data(json!({
+        "city": city,
+        "unit": if fahrenheit { "F" } else { "C" },
+        "current": current_temp,
+        "code": current_code,
+        "isDay": is_day,
+        "high": high,
+        "low": low,
+        "hourly": hourly,
+        "daily": daily,
+    })))
+}
+
+async fn fetch_weather_met_no(ctx: &Ctx) -> R<Outcome> {
+    let p = &ctx.settings.providers;
+    let v = send_json(
+        CLIENT
+            .get("https://api.met.no/weatherapi/locationforecast/2.0/compact")
+            .query(&[("lat", format!("{:.4}", p.weather_latitude)), ("lon", format!("{:.4}", p.weather_longitude))]),
+    )
+    .await?;
+    parse_met_no_weather(&v, &p.weather_city, p.weather_fahrenheit)
+}
+
+async fn fetch_weather(ctx: &Ctx) -> R<Outcome> {
+    match fetch_weather_open_meteo(ctx).await {
+        Ok(ok) => Ok(ok),
+        Err(_open_err) => fetch_weather_met_no(ctx).await,
+    }
+}
+
+/// Open-Meteo geocoding with Nominatim fallback (free, no key): city auto-complete for weather and prayer times.
 pub async fn geocode(query: &str, language: &str) -> R<Vec<Value>> {
     let q = query.trim();
     if q.chars().count() < 2 {
         return Ok(Vec::new());
     }
-    let lang = if language == "en" { "en" } else { "fr" };
-    let v = send_json(CLIENT.get("https://geocoding-api.open-meteo.com/v1/search").query(&[
+    let lang = language.trim().to_ascii_lowercase();
+    let lang = if lang.len() == 2 && lang.bytes().all(|b| b.is_ascii_alphabetic()) {
+        lang
+    } else {
+        "en".to_string()
+    };
+    if let Ok(v) = send_json(CLIENT.get("https://geocoding-api.open-meteo.com/v1/search").query(&[
         ("name", q),
         ("count", "8"),
-        ("language", lang),
+        ("language", &lang),
         ("format", "json"),
     ]))
+    .await
+    {
+        if let Some(arr) = v["results"].as_array() {
+            return Ok(arr
+                .iter()
+                .filter_map(|r| {
+                    Some(json!({
+                        "name": r["name"].as_str()?,
+                        "country": r["country"].as_str().unwrap_or(""),
+                        "admin": r["admin1"].as_str().unwrap_or(""),
+                        "latitude": r["latitude"].as_f64()?,
+                        "longitude": r["longitude"].as_f64()?,
+                    }))
+                })
+                .collect());
+        }
+    }
+    let v = send_json(
+        CLIENT
+            .get("https://nominatim.openstreetmap.org/search")
+            .header("Accept-Language", &lang)
+            .query(&[("q", q), ("format", "jsonv2"), ("addressdetails", "1"), ("limit", "8")]),
+    )
     .await?;
-    Ok(v["results"]
-        .as_array()
+    Ok(v.as_array()
         .into_iter()
         .flatten()
         .filter_map(|r| {
+            let lat: f64 = r["lat"].as_str()?.parse().ok()?;
+            let lon: f64 = r["lon"].as_str()?.parse().ok()?;
+            let name = r["name"].as_str().filter(|s| !s.is_empty()).or_else(|| r["display_name"].as_str())?;
+            let addr = &r["address"];
+            let country = addr["country"].as_str().unwrap_or("");
+            let admin = addr["state"].as_str().or_else(|| addr["province"].as_str()).unwrap_or("");
             Some(json!({
-                "name": r["name"].as_str()?,
-                "country": r["country"].as_str().unwrap_or(""),
-                "admin": r["admin1"].as_str().unwrap_or(""),
-                "latitude": r["latitude"].as_f64()?,
-                "longitude": r["longitude"].as_f64()?,
+                "name": name,
+                "country": country,
+                "admin": admin,
+                "latitude": lat,
+                "longitude": lon,
             }))
         })
         .collect())
@@ -1267,8 +1446,15 @@ pub fn start(app: AppHandle) {
                 (s.providers.poll_minutes.max(1) as u64, s.simulation)
             };
             // Simulation refreshes every minute so drifting values exercise the automations.
+            // Weather polls at most every 30 minutes in the background to respect daily API quotas.
             if simulation || minute % poll == 0 {
-                refresh_all(&app).await;
+                let weather_has_ok = CACHE.lock().get("weather").is_some_and(|r| r.status == "ok");
+                for id in PROVIDERS {
+                    if *id == "weather" && !simulation && weather_has_ok && minute % 30 != 0 {
+                        continue;
+                    }
+                    refresh(&app, id).await;
+                }
             } else if minute % 30 == 0 {
                 refresh(&app, "weather").await;
             }
@@ -1286,6 +1472,58 @@ mod tiktok_tests {
         assert_eq!(tiktok_followers(page), Some(162924512.0));
         assert_eq!(tiktok_followers(r#""stats":{"followerCount":9031,"#), Some(9031.0));
         assert_eq!(tiktok_followers(r#""statusCode":10221"#), None);
+    }
+}
+
+#[cfg(test)]
+mod weather_tests {
+    use serde_json::json;
+    use super::{convert_temp, met_symbol_to_wmo, parse_met_no_weather};
+
+    #[test]
+    fn maps_met_norway_symbols_to_wmo() {
+        assert_eq!(met_symbol_to_wmo("clearsky_day"), 0);
+        assert_eq!(met_symbol_to_wmo("partlycloudy_night"), 2);
+        assert_eq!(met_symbol_to_wmo("lightrain"), 61);
+        assert_eq!(met_symbol_to_wmo("heavyrainandthunder_day"), 95);
+        assert_eq!(met_symbol_to_wmo("lightsnow"), 71);
+        assert_eq!(convert_temp(20.0, true), 68.0);
+    }
+
+    #[test]
+    fn parses_met_norway_forecast_payload() {
+        let t1 = (chrono::Utc::now() + chrono::Duration::minutes(10)).to_rfc3339();
+        let t2 = (chrono::Utc::now() + chrono::Duration::hours(3)).to_rfc3339();
+        let payload = json!({
+            "properties": {
+                "timeseries": [
+                    {
+                        "time": t1,
+                        "data": {
+                            "instant": { "details": { "air_temperature": 12.4 } },
+                            "next_1_hours": { "summary": { "symbol_code": "partlycloudy_day" }, "details": { "precipitation_amount": 0.0 } }
+                        }
+                    },
+                    {
+                        "time": t2,
+                        "data": {
+                            "instant": { "details": { "air_temperature": 16.0 } },
+                            "next_6_hours": { "summary": { "symbol_code": "lightrain_day" }, "details": { "precipitation_amount": 0.6 } }
+                        }
+                    }
+                ]
+            }
+        });
+        let super::Outcome::Data(data) = parse_met_no_weather(&payload, "Istanbul", false).expect("parse met.no") else {
+            panic!("expected data");
+        };
+        assert_eq!(data["city"], "Istanbul");
+        assert_eq!(data["unit"], "C");
+        assert_eq!(data["current"], 12.4);
+        assert_eq!(data["code"], 2);
+        assert_eq!(data["isDay"], true);
+        assert_eq!(data["hourly"].as_array().map(|a| a.len()), Some(2));
+        assert!(data["daily"].as_array().is_some_and(|a| !a.is_empty()));
     }
 }
 

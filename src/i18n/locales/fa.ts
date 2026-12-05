@@ -1011,4 +1011,8 @@ export const fa: Dictionary = {
   "settings.fullscreenDwellMsHint": "مدت زمانی که نشانگر باید در لبه صفحه ثابت بماند (0.10 – 2.00 ثانیه)",
   "settings.appIconFrame": "قاب پشت آیکون برنامه‌ها",
   "settings.appIconFrameHint": "یک قاب کپسولی گرد پشت هر آیکون برنامه در داک شبیه دکمه شروع و جستجو رسم می‌کند",
+  "settings.dockDisplay": "نمایش داک روی",
+  "settings.dockDisplayHint": "نوار را روی همه پنجره‌های عادی نشان می‌دهد یا فقط روی دسکتاپ",
+  "settings.dockDisplay.all": "همه پنجره‌ها",
+  "settings.dockDisplay.desktop": "فقط دسکتاپ",
 };

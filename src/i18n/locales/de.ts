@@ -1011,4 +1011,8 @@ export const de: Dictionary = {
   "settings.fullscreenDwellMsHint": "Wie lange der Cursor still am Bildschirmrand bleiben muss (0,10 – 2,00 s)",
   "settings.appIconFrame": "Rahmen hinter App-Symbolen",
   "settings.appIconFrameHint": "Zeichnet eine abgerundete Kapsel hinter jedem Dock-App-Symbol wie bei Start und Suche",
+  "settings.dockDisplay": "Dock anzeigen über",
+  "settings.dockDisplayHint": "Zeigt die Leiste über allen normalen Fenstern (bei Vollbildfilmen/-spielen unten ausgeblendet) oder nur auf dem Desktop",
+  "settings.dockDisplay.all": "Allen Fenstern",
+  "settings.dockDisplay.desktop": "Nur Desktop",
 };
