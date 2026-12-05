@@ -236,6 +236,8 @@ pub struct Settings {
     pub disabled_modules: Vec<String>,
     /// "all" = every app window on the dock; "monitor" = only windows on the dock's monitor.
     pub apps_scope: String,
+    /// Custom dock/menu app icons: lowercased app id/path -> `storage::media` file name.
+    pub custom_app_icons: std::collections::HashMap<String, String>,
     /// Dock app icons in this order (app ids); apps not listed follow in their usual order.
     pub app_order: Vec<String>,
     /// How many app icons the dock shows (0 = all).
@@ -325,6 +327,7 @@ impl Default for Settings {
             disabled_modules: Vec::new(),
             apps_scope: "all".into(),
             app_order: Vec::new(),
+            custom_app_icons: std::collections::HashMap::new(),
             apps_max: 0,
             app_volume_step: 5,
             win_key_search: false,
@@ -441,8 +444,16 @@ impl Settings {
         if settings.window_overlap != "reserve" {
             settings.window_overlap = "float".into();
         }
-        // Only a file this app stored itself (never a path) is shown as the Start button.
+        // Only a file this app stored itself (never a path) is shown as the Start button or as a custom app icon.
         settings.start_button_image_path.take_if(|name| !crate::storage::media::valid_name(name));
+        settings.custom_app_icons = settings
+            .custom_app_icons
+            .into_iter()
+            .filter_map(|(k, v)| {
+                let key = k.trim().to_ascii_lowercase();
+                (!key.is_empty() && crate::storage::media::valid_name(&v)).then_some((key, v))
+            })
+            .collect();
         if settings.start_button_fit != "contain" {
             settings.start_button_fit = "cover".into();
         }
@@ -505,6 +516,9 @@ mod tests {
         let (s, _) = Settings::parse(r#"{"schema":7,"startButtonImagePath":"..\lucent.db","startButtonFit":"stretch"}"#);
         assert_eq!(s.start_button_image_path, None);
         assert_eq!(s.start_button_fit, "cover");
+        let (s, _) = Settings::parse(r#"{"schema":8,"customAppIcons":{"C:\\Apps\\Foo.exe":"frame-12.png","bad":"..\\lucent.db"}}"#);
+        assert_eq!(s.custom_app_icons.get("c:\\apps\\foo.exe").map(String::as_str), Some("frame-12.png"));
+        assert!(!s.custom_app_icons.contains_key("bad"));
         let d = Settings::default();
         assert_eq!((d.start_button_image_path, d.start_button_width, d.start_button_fit.as_str()), (None, 1.0, "cover"));
     }

@@ -44,6 +44,7 @@ import {
   Usb,
   Layers,
   Inbox,
+  Wifi,
 } from "lucide-react";
 import type { I18n } from "../i18n";
 import { smartFilter } from "../lib/smartSearch";
@@ -68,6 +69,7 @@ import {
   RamWidget,
   StorageWidget,
   TempWidget,
+  WifiBluetoothWidget,
 } from "./SystemWidgets";
 import {
   ClockWidget,
@@ -113,6 +115,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
   gmail: NET, x: NET, youtube: NET, instagram: NET, tiktok: NET,
   github: NET, leetcode: NET, "api-counter": NET,
   "quick-toggles": ["system:network", "system:devices"],
+  "wifi-bluetooth": ["system:network", "system:devices"],
   network: ["system:network"],
   mic: ["system:audio", "system:devices"],
   battery: ["system:power"],
@@ -166,6 +169,7 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "api-counter", name: "API Counter", description: "Any JSON endpoint metric", category: "Developer", sizes: S12, defaultSize: "1x1", icon: Activity, keywords: ["webhook", "metric", "json"], providerId: "api_counter", component: ApiCounterWidget },
 
   { id: "quick-toggles", name: "Quick Toggles", description: "Wi-Fi, Bluetooth, Hotspot and Focus", category: "System", sizes: S23, defaultSize: "2x1", icon: ToggleRight, keywords: ["wifi", "bluetooth", "hotspot", "dnd", "radio"], component: QuickTogglesWidget },
+  { id: "wifi-bluetooth", name: "Wi-Fi & Bluetooth", description: "Quick Wi-Fi and Bluetooth controls", category: "System", sizes: S123, defaultSize: "1x1", icon: Wifi, keywords: ["wifi", "wi-fi", "bluetooth", "wireless", "network", "radio"], component: WifiBluetoothWidget },
   { id: "cpu", name: "CPU", description: "Processor load sparkline", category: "System", sizes: S123, defaultSize: "1x1", icon: Cpu, keywords: ["processor", "load"], component: CpuWidget },
   { id: "ram", name: "Memory", description: "RAM in use", category: "System", sizes: S123, defaultSize: "1x1", icon: MemoryStick, keywords: ["ram", "memory"], component: RamWidget },
   { id: "mic", name: "Microphone", description: "Mute switch, live level and which app is listening", category: "System", sizes: S12, defaultSize: "2x1", icon: Mic, keywords: ["microphone", "micro", "mute", "sourdine", "couper", "call", "appel"], component: MicrophoneWidget },

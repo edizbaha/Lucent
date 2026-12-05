@@ -10,8 +10,9 @@
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AppWindow as AppWindowIcon, Clock, FolderOpen, OctagonX, Pin, PinOff, Plus, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
+import { AppWindow as AppWindowIcon, Clock, FolderOpen, ImagePlus, OctagonX, Pin, PinOff, Plus, RotateCcw, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { APP_ICON_ACCEPT, resetCustomAppIcon, saveCustomAppIcon, useCustomAppIconUrl } from "../components/AppIcon";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Popover } from "../components/ui";
 import { WindowPreviewCard } from "../components/WindowPreviewCard";
@@ -124,6 +125,7 @@ function AppButton(props: {
   onHoverEnd: () => void;
   onDismissPreview: () => void;
   onChanged: () => void;
+  onPickIcon: (app: AppEntry) => void;
   dropTarget: boolean;
   /** Bumped each time files are dropped on this icon. */
   dropCount: number;
@@ -131,9 +133,11 @@ function AppButton(props: {
   /** `translate` while an icon is dragged (this one follows the pointer, neighbours make room). */
   dragStyle?: React.CSSProperties;
 }) {
-  const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, dropTarget, dropCount, drag, dragStyle } = props;
+  const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, onPickIcon, dropTarget, dropCount, drag, dragStyle } = props;
   const { t } = useI18n();
-  const icon = useIcon(app.iconKey);
+  const customIcon = useCustomAppIconUrl(app);
+  const nativeIcon = useIcon(app.iconKey);
+  const icon = customIcon ?? nativeIcon;
   const [menu, setMenu] = useState(false);
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const [recent, setRecent] = useState<RecentItem[]>([]);
@@ -284,11 +288,16 @@ function AppButton(props: {
           disabled: !app.launchPath,
           onSelect: () => app.launchPath && ipc.pinApp(app.launchPath, app.name, app.iconKey).then(onChanged, (e) => onError(errorMessage(e))),
         },
+    { id: "change-icon", label: t("apps.changeIcon"), icon: ImagePlus, separatorBefore: true, onSelect: () => onPickIcon(app) },
+    ...(customIcon
+      ? [{ id: "reset-icon", label: t("apps.resetIcon"), icon: RotateCcw, onSelect: () => void resetCustomAppIcon(app).catch((e) => onError(errorMessage(e))) }]
+      : []),
     // Any program, not only the ones Lucent found: Windows' open dialog (.exe / .lnk).
     {
       id: "add-app",
       label: t("apps.addApp"),
       icon: Plus,
+      separatorBefore: true,
       onSelect: () =>
         void ipc
           .pickProgram()
@@ -351,7 +360,7 @@ function AppButton(props: {
               src={icon}
               alt=""
               draggable={false}
-              className={imgClass}
+              className={`${imgClass} ${customIcon ? "rounded-[6px] object-contain" : ""}`}
               style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", opacity: allMinimized ? 0.72 : 1, imageRendering: "auto" }}
             />
           ) : (
@@ -448,6 +457,12 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   }, [dismissPreview]);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const iconFileRef = useRef<HTMLInputElement | null>(null);
+  const pendingIconApp = useRef<AppEntry | null>(null);
+  const pickIcon = useCallback((app: AppEntry) => {
+    pendingIconApp.current = app;
+    iconFileRef.current?.click();
+  }, []);
   const hovered = hover ? apps.find((a) => a.id === hover.id && a.windows.length > 0) : undefined;
 
   const settings = useSettings();
@@ -668,10 +683,26 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
       <div ref={stripRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
         {shown.map((app, i) => (
-          <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
+          <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} onPickIcon={pickIcon} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
         ))}
         {apps.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>
+      {/* Outside the menu: the file dialog blurs the dock, closing the context menu before onChange fires. */}
+      <input
+        ref={iconFileRef}
+        type="file"
+        accept={APP_ICON_ACCEPT}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          const app = pendingIconApp.current;
+          pendingIconApp.current = null;
+          e.target.value = "";
+          if (file && app) {
+            void saveCustomAppIcon(app, file, t("apps.iconBadType")).catch((err) => setError(errorMessage(err)));
+          }
+        }}
+      />
       {hover && hovered && (
         <WindowPreviewCard app={hovered} anchor={hover.rect} onPointerEnter={keepPreview} onPointerLeave={scheduleClose} onDone={dismissPreview} />
       )}

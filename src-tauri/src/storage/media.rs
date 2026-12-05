@@ -21,6 +21,7 @@ fn content_type(ext: &str) -> Option<&'static str> {
         "png" => Some("image/png"),
         "jpg" | "jpeg" => Some("image/jpeg"),
         "webp" => Some("image/webp"),
+        "ico" => Some("image/x-icon"),
         _ => None,
     }
 }
@@ -38,6 +39,7 @@ pub fn matches_magic(ext: &str, bytes: &[u8]) -> bool {
         "png" => bytes.starts_with(&[0x89, b'P', b'N', b'G']),
         "jpg" | "jpeg" => bytes.starts_with(&[0xFF, 0xD8, 0xFF]),
         "webp" => bytes.len() > 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP",
+        "ico" => bytes.len() >= 4 && bytes[..4] == [0x00, 0x00, 0x01, 0x00],
         _ => false,
     }
 }
@@ -46,7 +48,7 @@ pub fn matches_magic(ext: &str, bytes: &[u8]) -> bool {
 pub fn save(ext: &str, bytes: &[u8], replace: Option<&str>) -> Result<String, String> {
     let ext = ext.to_ascii_lowercase();
     if content_type(&ext).is_none() {
-        return Err("only GIF, PNG, JPG and WebP images are supported".into());
+        return Err("only GIF, PNG, JPG, WebP and ICO images are supported".into());
     }
     if bytes.len() > MAX_BYTES {
         return Err(format!("the image is larger than {} MB", MAX_BYTES / 1024 / 1024));
@@ -103,6 +105,7 @@ mod tests {
     fn uploads_must_be_real_images_of_the_claimed_type() {
         assert!(matches_magic("gif", b"GIF89a....."));
         assert!(matches_magic("webp", b"RIFF\0\0\0\0WEBPVP8 "));
+        assert!(matches_magic("ico", &[0x00, 0x00, 0x01, 0x00, 0x01, 0x00]));
         assert!(!matches_magic("png", b"GIF89a"));
         assert!(save("exe", b"MZ", None).is_err());
         assert!(save("png", b"not a png", None).is_err());

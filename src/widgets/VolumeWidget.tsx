@@ -203,7 +203,7 @@ function AppVolumeRow({ app, onChanged, onError }: { app: AppAudio; onChanged: (
   return (
     <div data-testid="app-volume-row" className="flex items-center gap-2 px-1 py-1">
       <span className="flex h-7 w-7 shrink-0 items-center justify-center" style={{ opacity: app.active ? 1 : 0.65 }}>
-        {app.isSystem ? <Volume2 size={18} className="lb-muted" /> : <AppIcon iconKey={app.iconKey} size={22} />}
+        {app.isSystem ? <Volume2 size={18} className="lb-muted" /> : <AppIcon iconKey={app.iconKey} overrideKeys={[app.exe]} size={22} />}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">

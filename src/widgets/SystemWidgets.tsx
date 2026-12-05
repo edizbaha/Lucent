@@ -112,9 +112,24 @@ export function useRadios() {
   return { state, toggle, busy, last };
 }
 
-export function QuickTogglesWidget({ span }: WidgetProps) {
-  const { t } = useI18n();
-  const settings = useSettings();
+/** Network pill icon + tooltip shared by Quick Toggles and the Wi-Fi & Bluetooth widget. */
+function networkPill(last: TelemetrySample | undefined, wifiOn: boolean | null, t: Translate) {
+  const networkType = last?.networkType ?? "wifi";
+  const adapter = last?.networkAdapter ?? null;
+  if (networkType === "ethernet") {
+    return { icon: EthernetPort, label: adapter ?? "Ethernet", title: t("network.ethernet", { name: adapter ?? "Ethernet" }) };
+  }
+  if (networkType === "disconnected") {
+    return {
+      icon: WifiOff,
+      label: t("toggle.wifi"),
+      title: `${t("network.offline")} · ${wifiOn ? t("toggle.on", { label: t("toggle.wifi") }) : t("toggle.off", { label: t("toggle.wifi") })}`,
+    };
+  }
+  return { icon: Wifi, label: t("toggle.wifi"), title: adapter ? t("network.wifi", { name: adapter }) : undefined };
+}
+
+function useRadioFlyout() {
   const preview = usePreview();
   const { state, toggle, busy, last } = useRadios();
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -132,17 +147,43 @@ export function QuickTogglesWidget({ span }: WidgetProps) {
     void ipc.openTarget(uri).catch(() => undefined);
   };
   const radio = (key: "wifi" | "bluetooth") => ({ on: state(key), busy: busy === key, onToggle: () => void toggle(key) });
+  return { preview, state, toggle, busy, last, cardRef, panel, open, setOpen, show, openPage, radio };
+}
 
+function RadioFlyoutPopover({
+  cardRef,
+  open,
+  onClose,
+  panel,
+  state,
+  openPage,
+  radio,
+}: {
+  cardRef: React.RefObject<HTMLDivElement | null>;
+  open: boolean;
+  onClose: () => void;
+  panel: "wifi" | "bluetooth";
+  state: (key: RadioKey) => boolean | null;
+  openPage: (uri: string) => void;
+  radio: (key: "wifi" | "bluetooth") => { on: boolean | null; busy: boolean; onToggle: () => void };
+}) {
+  return (
+    <Popover anchor={cardRef} open={open} onClose={onClose} width={320} testId="radio-flyout">
+      {panel === "wifi" ? (
+        <WifiView radioOn={state("wifi")} openPage={openPage} radio={radio("wifi")} />
+      ) : (
+        <BluetoothView radioOn={state("bluetooth")} openPage={openPage} radio={radio("bluetooth")} />
+      )}
+    </Popover>
+  );
+}
+
+export function QuickTogglesWidget({ span }: WidgetProps) {
+  const { t } = useI18n();
+  const settings = useSettings();
+  const { preview, state, toggle, busy, last, cardRef, panel, open, setOpen, show, openPage, radio } = useRadioFlyout();
   const showLabel = span === "3x1";
-  // Network pill: icon + tooltip follow the active connection; the click opens the Wi-Fi list.
-  const networkType = last?.networkType ?? "wifi";
-  const adapter = last?.networkAdapter ?? null;
-  const network =
-    networkType === "ethernet"
-      ? { icon: EthernetPort, label: adapter ?? "Ethernet", title: t("network.ethernet", { name: adapter ?? "Ethernet" }) }
-      : networkType === "disconnected"
-        ? { icon: WifiOff, label: t("toggle.wifi"), title: `${t("network.offline")} · ${state("wifi") ? t("toggle.on", { label: t("toggle.wifi") }) : t("toggle.off", { label: t("toggle.wifi") })}` }
-        : { icon: Wifi, label: t("toggle.wifi"), title: adapter ? t("network.wifi", { name: adapter }) : undefined };
+  const network = networkPill(last, state("wifi"), t);
   return (
     <>
     <WidgetCard span={span} cardRef={cardRef} padded={false} className="gap-1 p-1">
@@ -167,13 +208,40 @@ export function QuickTogglesWidget({ span }: WidgetProps) {
         onClick={() => !preview && void patchSettings((s) => ({ ...s, doNotDisturb: !s.doNotDisturb }))}
       />
     </WidgetCard>
-    <Popover anchor={cardRef} open={open} onClose={() => setOpen(false)} width={320} testId="radio-flyout">
-      {panel === "wifi" ? (
-        <WifiView radioOn={state("wifi")} openPage={openPage} radio={radio("wifi")} />
-      ) : (
-        <BluetoothView radioOn={state("bluetooth")} openPage={openPage} radio={radio("bluetooth")} />
-      )}
-    </Popover>
+    <RadioFlyoutPopover cardRef={cardRef} open={open} onClose={() => setOpen(false)} panel={panel} state={state} openPage={openPage} radio={radio} />
+    </>
+  );
+}
+
+export function WifiBluetoothWidget({ span }: WidgetProps) {
+  const { t } = useI18n();
+  const { state, busy, last, cardRef, panel, open, setOpen, show, openPage, radio } = useRadioFlyout();
+  const showLabel = span === "2x1" || span === "3x1";
+  const network = networkPill(last, state("wifi"), t);
+  return (
+    <>
+      <WidgetCard span={span} cardRef={cardRef} padded={false} className="gap-1 p-1">
+        <TogglePill
+          icon={network.icon}
+          label={network.label}
+          title={network.title}
+          on={state("wifi")}
+          busy={busy === "wifi"}
+          onClick={() => show("wifi")}
+          showLabel={showLabel}
+          expanded={open && panel === "wifi"}
+        />
+        <TogglePill
+          icon={Bluetooth}
+          label={t("toggle.bluetooth")}
+          on={state("bluetooth")}
+          busy={busy === "bluetooth"}
+          onClick={() => show("bluetooth")}
+          showLabel={showLabel}
+          expanded={open && panel === "bluetooth"}
+        />
+      </WidgetCard>
+      <RadioFlyoutPopover cardRef={cardRef} open={open} onClose={() => setOpen(false)} panel={panel} state={state} openPage={openPage} radio={radio} />
     </>
   );
 }

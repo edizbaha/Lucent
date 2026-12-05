@@ -14,6 +14,7 @@ import {
   Check,
   CheckCircle2,
   Coffee,
+  ImagePlus,
   KeyRound,
   LayoutGrid,
   LogIn,
@@ -26,6 +27,7 @@ import {
   Power,
   Puzzle,
   RefreshCw,
+  RotateCcw,
   Search,
   Settings2,
   SlidersHorizontal,
@@ -39,7 +41,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { availableMonitors, primaryMonitor } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BrandGlyph } from "./ui";
-import { AppIcon } from "./AppIcon";
+import { APP_ICON_ACCEPT, AppIcon, resetCustomAppIcon, saveCustomAppIcon } from "./AppIcon";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
 import { MotionPresets, TintDrop } from "./SetupWizard";
@@ -54,7 +56,7 @@ import { patchSettings, useSettings } from "../lib/hooks";
 import { clamp, formatPercent } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useAmbientColors } from "../lib/useAmbient";
-import { APP_VOLUME_STEPS, moveId, orderApps } from "../lib/dockApps";
+import { APP_VOLUME_STEPS, appIconCandidates, findCustomAppIcon, moveId, orderApps } from "../lib/dockApps";
 import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
 import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/lucent";
@@ -767,6 +769,9 @@ function AppearanceTab({ s }: { s: Settings }) {
 function AppOrderSection({ s }: { s: Settings }) {
   const { t } = useI18n();
   const [apps, setApps] = useState<AppEntry[]>([]);
+  const [iconErr, setIconErr] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const pendingApp = useRef<AppEntry | null>(null);
   useEffect(() => {
     let alive = true;
     const load = () => void ipc.listApps().then((a) => alive && setApps(a)).catch(() => undefined);
@@ -791,22 +796,64 @@ function AppOrderSection({ s }: { s: Settings }) {
         </button>
       }
     >
+      {iconErr && <div className="mb-1.5 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{iconErr}</div>}
       {ordered.length === 0 && <div className="py-2 text-[12px] lb-muted">{t("apps.none")}</div>}
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {ordered.map((a, i) => (
-          <li key={a.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1" style={{ opacity: max > 0 && i >= max ? 0.45 : 1 }}>
-            <span className="w-5 shrink-0 text-end text-[11px] tabular-nums lb-muted">{i + 1}</span>
-            <AppIcon iconKey={a.iconKey} size={20} />
-            <span className="min-w-0 flex-1 truncate text-[12.5px]">{a.name}</span>
-            <button className={arrow} disabled={i === 0} aria-label={t("settings.moveUp", { name: a.name })} title={t("settings.moveUp", { name: a.name })} onClick={() => move(i, i - 1)}>
-              <ArrowUp size={14} strokeWidth={2.4} />
-            </button>
-            <button className={arrow} disabled={i === ordered.length - 1} aria-label={t("settings.moveDown", { name: a.name })} title={t("settings.moveDown", { name: a.name })} onClick={() => move(i, i + 1)}>
-              <ArrowDown size={14} strokeWidth={2.4} />
-            </button>
-          </li>
-        ))}
+        {ordered.map((a, i) => {
+          const candidates = appIconCandidates(a);
+          const hasCustom = findCustomAppIcon(s.customAppIcons, candidates) !== null;
+          return (
+            <li key={a.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1" style={{ opacity: max > 0 && i >= max ? 0.45 : 1 }}>
+              <span className="w-5 shrink-0 text-end text-[11px] tabular-nums lb-muted">{i + 1}</span>
+              <AppIcon iconKey={a.iconKey} overrideKeys={candidates} size={20} />
+              <span className="min-w-0 flex-1 truncate text-[12.5px]">{a.name}</span>
+              {hasCustom && (
+                <button
+                  className={arrow}
+                  aria-label={t("apps.resetIcon")}
+                  title={t("apps.resetIcon")}
+                  onClick={() => void resetCustomAppIcon(a).catch((err) => setIconErr(errorMessage(err)))}
+                >
+                  <RotateCcw size={13} strokeWidth={2.2} />
+                </button>
+              )}
+              <button
+                className={arrow}
+                aria-label={t("apps.changeIcon")}
+                title={t("apps.changeIcon")}
+                onClick={() => {
+                  setIconErr(null);
+                  pendingApp.current = a;
+                  fileRef.current?.click();
+                }}
+              >
+                <ImagePlus size={13} strokeWidth={2.2} />
+              </button>
+              <button className={arrow} disabled={i === 0} aria-label={t("settings.moveUp", { name: a.name })} title={t("settings.moveUp", { name: a.name })} onClick={() => move(i, i - 1)}>
+                <ArrowUp size={14} strokeWidth={2.4} />
+              </button>
+              <button className={arrow} disabled={i === ordered.length - 1} aria-label={t("settings.moveDown", { name: a.name })} title={t("settings.moveDown", { name: a.name })} onClick={() => move(i, i + 1)}>
+                <ArrowDown size={14} strokeWidth={2.4} />
+              </button>
+            </li>
+          );
+        })}
       </ol>
+      <input
+        ref={fileRef}
+        type="file"
+        accept={APP_ICON_ACCEPT}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          const app = pendingApp.current;
+          pendingApp.current = null;
+          e.target.value = "";
+          if (file && app) {
+            void saveCustomAppIcon(app, file, t("apps.iconBadType")).catch((err) => setIconErr(errorMessage(err)));
+          }
+        }}
+      />
     </Section>
   );
 }

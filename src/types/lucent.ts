@@ -9,6 +9,7 @@ import type { LucideIcon } from "lucide-react";
 export type ThemeId =
   | "liquid-glass" | "matte-glass" | "white" | "beige" | "black"
   | "obsidian" | "cobalt" | "purple" | "teal" | "frost" | "rose" | "orange" | "cerulean"
+  | "catppuccin-latte" | "catppuccin-frappe" | "catppuccin-macchiato" | "catppuccin-mocha"
   /** Fully transparent: no fill on the bar or its pills, only a hairline; icons and text sit on the wallpaper. */
   | "transparent";
 /** Extra small · Small (`compact`, its historic id) · Medium · Large. */
@@ -143,6 +144,8 @@ export interface Settings {
   appsScope: "all" | "monitor";
   /** Dock app icons in this order (app ids); the others follow in their usual order. */
   appOrder: string[];
+  /** Custom dock/menu app icons: lowercased app id/path -> stored media file name (`wgmedia://`). */
+  customAppIcons?: Record<string, string>;
   /** How many app icons the dock shows (0 = all). */
   appsMax: number;
   /** Percent per wheel notch over a dock app icon: 1, 2 or 5. */

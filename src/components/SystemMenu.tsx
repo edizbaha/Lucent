@@ -112,7 +112,7 @@ export function BrandGlyph() {
 }
 
 /** One app in the « Épinglé » grid / search results: icon over a two-line-max name, like Start. */
-function AppCell({ name, iconKey, onClick, onContextMenu, active, testId }: { name: string; iconKey: string; onClick: (e: React.MouseEvent) => void; onContextMenu: (e: React.MouseEvent) => void; active?: boolean; testId: string }) {
+function AppCell({ name, iconKey, overrideKeys, onClick, onContextMenu, active, testId }: { name: string; iconKey: string; overrideKeys?: readonly (string | null | undefined)[]; onClick: (e: React.MouseEvent) => void; onContextMenu: (e: React.MouseEvent) => void; active?: boolean; testId: string }) {
   return (
     <button
       data-testid={testId}
@@ -123,7 +123,7 @@ function AppCell({ name, iconKey, onClick, onContextMenu, active, testId }: { na
       onClick={onClick}
       onContextMenu={onContextMenu}
     >
-      <AppIcon iconKey={iconKey} size={30} />
+      <AppIcon iconKey={iconKey} overrideKeys={overrideKeys} size={30} />
       <span className="line-clamp-2 w-full text-center text-[11px] leading-tight">{name}</span>
     </button>
   );
@@ -475,7 +475,7 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
   const [powerMenu, setPowerMenu] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AppHit[]>([]);
-  const [pinned, setPinned] = useState<{ name: string; path: string; iconKey: string }[]>([]);
+  const [pinned, setPinned] = useState<{ name: string; path: string; iconKey: string; overrideKeys: string[] }[]>([]);
   const [userName, setUserName] = useState("");
   const [cellMenu, setCellMenu] = useState<{ x: number; y: number; path: string; name: string } | null>(null);
   const firstRef = useRef<HTMLDivElement | null>(null);
@@ -491,7 +491,17 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
     // Pins in their saved order (the dock lists them first), at most two rows.
     void ipc
       .listApps()
-      .then((apps) => setPinned(apps.flatMap((a) => (a.pinnedPath ? [{ name: a.name, path: a.pinnedPath, iconKey: a.iconKey }] : [])).slice(0, PINNED_MAX)))
+      .then((apps) =>
+        setPinned(
+          apps
+            .flatMap((a) =>
+              a.pinnedPath
+                ? [{ name: a.name, path: a.pinnedPath, iconKey: a.iconKey, overrideKeys: [a.id, a.pinnedPath, a.launchPath ?? "", a.exePath ?? "", a.iconKey] }]
+                : [],
+            )
+            .slice(0, PINNED_MAX),
+        ),
+      )
       .catch(() => undefined);
     void ipc.userDisplayName().then(setUserName).catch(() => undefined);
   }, []);
@@ -644,7 +654,7 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
       <div className="grid min-h-[150px] grid-cols-6 content-start gap-1" role="list">
         {hits
           ? hits.slice(0, PINNED_MAX).map((hit, i) => <AppCell key={hit.path} testId="sysmenu-hit" name={hit.name} iconKey={hit.path} active={i === 0} {...cellProps(hit.path, hit.name)} />)
-          : pinned.map((app) => <AppCell key={app.path} testId="sysmenu-pin" name={app.name} iconKey={app.iconKey} {...cellProps(app.path, app.name)} />)}
+          : pinned.map((app) => <AppCell key={app.path} testId="sysmenu-pin" name={app.name} iconKey={app.iconKey} overrideKeys={app.overrideKeys} {...cellProps(app.path, app.name)} />)}
         {(hits ? hits.length === 0 : pinned.length === 0) && (
           <div className="col-span-6 px-2 py-6 text-center text-[12px] lb-muted">{hits ? t("search.noResults") : t("sysmenu.noPins")}</div>
         )}

@@ -29,6 +29,40 @@ function matte(id: ThemeId, tile: string, light: boolean): ThemeTokens {
   };
 }
 
+interface CatppuccinPalette {
+  base: string;
+  mantle: string;
+  surface0: string;
+  surface1: string;
+  surface2: string;
+  text: string;
+  subtext0: string;
+  overlay0: string;
+}
+
+/** Official Catppuccin flavours (Latte, Frappé, Macchiato, Mocha) mapped onto Lucent surface tokens. */
+function catppuccin(id: ThemeId, p: CatppuccinPalette, light: boolean): ThemeTokens {
+  return {
+    id,
+    scheme: light ? "light" : "dark",
+    surface: p.base,
+    border: `1px solid color-mix(in srgb, ${p.surface2} ${light ? 65 : 55}%, transparent)`,
+    card: p.surface0,
+    cardBorder: `color-mix(in srgb, ${p.surface2} ${light ? 45 : 35}%, transparent)`,
+    cardHover: p.surface1,
+    text: p.text,
+    muted: p.subtext0,
+    faint: p.overlay0,
+    track: `color-mix(in srgb, ${p.surface2} 45%, transparent)`,
+    backdrop: "blur(20px) saturate(140%)",
+    menu: p.mantle,
+    shadow: light
+      ? "0 8px 28px rgb(76 79 105 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.65)"
+      : "0 10px 36px rgb(17 17 27 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06)",
+    usesGlassShader: false,
+  };
+}
+
 export const THEMES: Record<ThemeId, ThemeTokens> = {
   // iOS Liquid Glass (default): the shader refracts the live desktop through a curved, clear lens.
   "liquid-glass": {
@@ -114,6 +148,62 @@ export const THEMES: Record<ThemeId, ThemeTokens> = {
   rose: matte("rose", "#D35077", true),
   orange: matte("orange", "#E46731", true),
   cerulean: matte("cerulean", "#137FA8", false),
+  "catppuccin-latte": catppuccin(
+    "catppuccin-latte",
+    {
+      base: "#eff1f5",
+      mantle: "#e6e9ef",
+      surface0: "#ccd0da",
+      surface1: "#bcc0cc",
+      surface2: "#acb0be",
+      text: "#4c4f69",
+      subtext0: "#6c6f85",
+      overlay0: "#9ca0b0",
+    },
+    true,
+  ),
+  "catppuccin-frappe": catppuccin(
+    "catppuccin-frappe",
+    {
+      base: "#303446",
+      mantle: "#292c3c",
+      surface0: "#414559",
+      surface1: "#51576d",
+      surface2: "#626880",
+      text: "#c6d0f5",
+      subtext0: "#a5adce",
+      overlay0: "#737994",
+    },
+    false,
+  ),
+  "catppuccin-macchiato": catppuccin(
+    "catppuccin-macchiato",
+    {
+      base: "#24273a",
+      mantle: "#1e2030",
+      surface0: "#363a4f",
+      surface1: "#494d64",
+      surface2: "#5b6078",
+      text: "#cad3f5",
+      subtext0: "#a5adcb",
+      overlay0: "#6e738d",
+    },
+    false,
+  ),
+  "catppuccin-mocha": catppuccin(
+    "catppuccin-mocha",
+    {
+      base: "#1e1e2e",
+      mantle: "#181825",
+      surface0: "#313244",
+      surface1: "#45475a",
+      surface2: "#585b70",
+      text: "#cdd6f4",
+      subtext0: "#a6adc8",
+      overlay0: "#6c7086",
+    },
+    false,
+  ),
   // Pure OLED Black: every surface is #000 (pixels off), no outline or glass rim anywhere.
   black: {
     id: "black",
@@ -199,11 +289,21 @@ export function activeGlassStyle(s: { theme: ThemeId; glassFrostLevel?: number; 
 
 export const THEME_ORDER: ThemeId[] = [
   "liquid-glass", "matte-glass", "white", "beige",
-  "obsidian", "cobalt", "purple", "teal", "frost", "rose", "orange", "cerulean", "black", "transparent",
+  "obsidian", "cobalt", "purple", "teal", "frost", "rose", "orange", "cerulean",
+  "catppuccin-latte", "catppuccin-frappe", "catppuccin-macchiato", "catppuccin-mocha",
+  "black", "transparent",
+];
+
+export const CATPPUCCIN_THEMES: ThemeId[] = [
+  "catppuccin-latte", "catppuccin-frappe", "catppuccin-macchiato", "catppuccin-mocha",
 ];
 
 /** Themes with their own app icon (beige = the original). PNGs in public/app-icons, made by scripts/gen-app-icons.py. */
 export const APP_ICON_THEMES: ThemeId[] = ["beige", "obsidian", "cobalt", "purple", "teal", "frost", "rose", "orange", "cerulean", "black"];
+
+/** Solid themes whose shader capsule stays flat in `theme.surface` (no dark-glass haze or rim). */
+export const isFlatTheme = (id: ThemeId): boolean =>
+  id === "black" || APP_ICON_THEMES.includes(id) || CATPPUCCIN_THEMES.includes(id);
 
 /** The in-app Lucent mark for `theme`; the glass and other themes get beige (the Rust side does the same). */
 export const appIconUrl = (theme: string | undefined): string =>

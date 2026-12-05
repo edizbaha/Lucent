@@ -27,7 +27,7 @@ import { LiveIsland } from "./LiveIsland";
 import { openSettings, WidgetBoundary } from "./ui";
 import { createPortal } from "react-dom";
 import { getHub, useHub } from "../engine/DataHub";
-import { APP_ICON_THEMES, GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, concentric, frostPreset } from "../engine/ThemeEngine";
+import { GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, concentric, frostPreset, isFlatTheme } from "../engine/ThemeEngine";
 import { LANGUAGES, useI18n } from "../i18n";
 import { pushDragCapture, useHitRegion } from "../lib/hitRegions";
 import { GLASS_BULGE, MAG_HEADROOM, attachMagnifier } from "../lib/magnify";
@@ -216,9 +216,9 @@ export function DockContainer() {
   const liveHere = !isExtraDock || ((settings?.glassAllMonitors ?? false) && !(settings?.captureVisible ?? false));
   const solid = theme.usesGlassShader && liveHere ? undefined : theme.surface;
   const music = useAmbientColors(settings?.musicAmbiance ?? false);
-  // Pure OLED Black and the app-icon themes: the shader keeps the bulge but paints the bar flat in theme.surface
-  // (the icon's tile colour), with no tint, rim, glint or haze that would shift it.
-  const flat = theme.id === "black" || APP_ICON_THEMES.includes(theme.id);
+  // Pure OLED Black, Catppuccin, and the app-icon themes: the shader keeps the bulge but paints the bar flat in theme.surface
+  // (no tint, rim, glint or haze that would shift it).
+  const flat = isFlatTheme(theme.id);
   // Cover-art colours while music plays (Ambiance Musique), the chosen glass tint otherwise.
   // Flat themes take no glass tint; with Ambiance Musique the cover colours glow over their tile (CSS .lb-ambient),
   // the shader still paints the tile flat.

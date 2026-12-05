@@ -34,3 +34,64 @@ export function moveId(ids: readonly string[], from: number, to: number): string
   if (moved !== undefined) next.splice(Math.max(0, Math.min(to, next.length)), 0, moved);
   return next;
 }
+
+export const CUSTOM_ICON_EXTENSIONS: Record<string, string> = {
+  "image/gif": "gif",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/x-icon": "ico",
+  "image/vnd.microsoft.icon": "ico",
+};
+
+/** Resolve a supported media extension from MIME type or filename fallback. */
+export function resolveImageExtension(file: { name: string; type: string }): string | null {
+  const fromMime = CUSTOM_ICON_EXTENSIONS[file.type.toLowerCase()];
+  if (fromMime) return fromMime;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (ext === "jpeg") return "jpg";
+  return ext === "gif" || ext === "png" || ext === "jpg" || ext === "webp" || ext === "ico" ? ext : null;
+}
+
+export interface AppIdentity {
+  id?: string | null;
+  pinnedPath?: string | null;
+  launchPath?: string | null;
+  exePath?: string | null;
+  iconKey?: string | null;
+}
+
+/** Canonical storage key in `settings.customAppIcons` for an app entry. */
+export function customAppIconKey(app: AppIdentity): string {
+  return (app.id ?? app.launchPath ?? app.exePath ?? app.iconKey ?? "").trim().toLowerCase();
+}
+
+/** Ordered candidate keys (id, pin, launch target, exe, iconKey) for matching a custom icon. */
+export function appIconCandidates(app: AppIdentity): string[] {
+  const out: string[] = [];
+  for (const raw of [app.id, app.pinnedPath, app.launchPath, app.exePath, app.iconKey]) {
+    const k = raw?.trim().toLowerCase();
+    if (k && !out.includes(k)) out.push(k);
+  }
+  return out;
+}
+
+/** Look up a custom icon file name in `map` across candidate keys (case-insensitive). */
+export function findCustomAppIcon(
+  map: Record<string, string> | undefined,
+  keys: readonly (string | null | undefined)[],
+): string | null {
+  if (!map) return null;
+  const lowered = new Map<string, string>();
+  for (const [k, v] of Object.entries(map)) {
+    const norm = k.trim().toLowerCase();
+    if (norm && v) lowered.set(norm, v);
+  }
+  for (const raw of keys) {
+    const k = raw?.trim().toLowerCase();
+    if (!k) continue;
+    const hit = lowered.get(k);
+    if (hit) return hit;
+  }
+  return null;
+}

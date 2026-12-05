@@ -10,6 +10,7 @@ import { Maximize2, Minus, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon } from "./AppIcon";
+import { appIconCandidates } from "../lib/dockApps";
 import { useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
 import { clamp } from "../lib/format";
@@ -190,7 +191,7 @@ export function WindowPreviewCard(props: {
               onClick={() => focus(w.hwnd)}
             >
               <span className="flex w-full min-w-0 items-center gap-1.5 pe-[66px]">
-                <AppIcon iconKey={app.iconKey} size={14} />
+                <AppIcon iconKey={app.iconKey} overrideKeys={appIconCandidates(app)} size={14} />
                 <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium">{w.title || app.name}</span>
               </span>
               <span
@@ -205,7 +206,7 @@ export function WindowPreviewCard(props: {
                   <img src={w.thumbnail} alt="" draggable={false} className="max-h-full max-w-full object-contain" />
                 ) : (
                   <span className="flex flex-col items-center gap-1.5 lb-muted">
-                    <AppIcon iconKey={app.iconKey} size={36} />
+                    <AppIcon iconKey={app.iconKey} overrideKeys={appIconCandidates(app)} size={36} />
                     {w.isMinimized && <span className="text-[10.5px]">{t("preview.minimized")}</span>}
                   </span>
                 )}

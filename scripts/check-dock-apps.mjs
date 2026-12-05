@@ -1,6 +1,6 @@
 // Self-check for src/lib/dockApps.ts (Node >= 23 strips the TypeScript types): node scripts/check-dock-apps.mjs
 import assert from "node:assert/strict";
-import { exeKey, moveId, orderApps, stepVolume } from "../src/lib/dockApps.ts";
+import { appIconCandidates, customAppIconKey, exeKey, findCustomAppIcon, moveId, orderApps, resolveImageExtension, stepVolume } from "../src/lib/dockApps.ts";
 
 // Volume step: wheel up = louder, clamped to 0..100, only 1 / 2 / 5.
 assert.equal(stepVolume(40, -100, 5), 45);
@@ -28,5 +28,26 @@ assert.equal(ids(orderApps(apps, [], 10)), "abcd");
 assert.deepEqual(moveId(["a", "b", "c", "d"], 0, 2), ["b", "c", "a", "d"]);
 assert.deepEqual(moveId(["a", "b", "c", "d"], 3, 0), ["d", "a", "b", "c"]);
 assert.deepEqual(moveId(["a", "b"], 1, 9), ["a", "b"]);
+
+// Custom app icons: extension fallback, candidate order, case-insensitive lookup.
+assert.equal(resolveImageExtension({ name: "icon.PNG", type: "" }), "png");
+assert.equal(resolveImageExtension({ name: "app.ico", type: "image/x-icon" }), "ico");
+assert.equal(resolveImageExtension({ name: "photo.jpeg", type: "" }), "jpg");
+assert.equal(resolveImageExtension({ name: "bad.svg", type: "image/svg+xml" }), null);
+
+const sampleApp = {
+  id: "C:\\Apps\\Foo.lnk",
+  pinnedPath: "C:\\Apps\\Foo.lnk",
+  launchPath: "C:\\Apps\\Foo.lnk",
+  exePath: "C:\\Apps\\Foo.exe",
+  iconKey: "C:\\Apps\\Foo.lnk",
+};
+assert.equal(customAppIconKey(sampleApp), "c:\\apps\\foo.lnk");
+assert.deepEqual(appIconCandidates(sampleApp), ["c:\\apps\\foo.lnk", "c:\\apps\\foo.exe"]);
+assert.equal(
+  findCustomAppIcon({ "C:\\Apps\\Foo.EXE": "frame-99.png" }, appIconCandidates(sampleApp)),
+  "frame-99.png",
+);
+assert.equal(findCustomAppIcon({}, appIconCandidates(sampleApp)), null);
 
 console.log("dock apps: ok");

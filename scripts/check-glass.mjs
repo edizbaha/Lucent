@@ -1,7 +1,7 @@
 // Self-check for the liquid-glass math (Node >= 23 strips the TypeScript types): node scripts/check-glass.mjs
 import assert from "node:assert/strict";
 import { MAG_PEAK, magnifyScale, maxIconScale, springStep } from "../src/lib/magnify.ts";
-import { SIZES, brightDiffusion, frostPreset } from "../src/engine/ThemeEngine.ts";
+import { CATPPUCCIN_THEMES, SIZES, THEMES, THEME_ORDER, brightDiffusion, frostPreset, isFlatTheme } from "../src/engine/ThemeEngine.ts";
 
 // Magnification profile: 1.34x hovered, 0.84x / 0.92x neighbours, 1x beyond.
 assert.equal(MAG_PEAK, 1.34);
@@ -68,5 +68,15 @@ for (const level of [0, 0.2, 0.5, 1]) {
 }
 // The default glass over a white page gets a light frost (~5 px more blur): text behind softens, the glass stays clear.
 assert.ok(radius(brightDiffusion(frostPreset("liquid-glass", 0.2), 1)) > 6 && radius(brightDiffusion(frostPreset("liquid-glass", 0.2), 1)) < 9);
+
+// Catppuccin themes: all 4 flavours registered, ordered, and rendered flat in their surface colour.
+assert.equal(CATPPUCCIN_THEMES.length, 4);
+for (const id of CATPPUCCIN_THEMES) {
+  assert.ok(THEME_ORDER.includes(id), `${id} in THEME_ORDER`);
+  assert.ok(THEMES[id] && !THEMES[id].usesGlassShader, `${id} theme tokens`);
+  assert.ok(isFlatTheme(id), `${id} flat shader mode`);
+}
+assert.equal(THEMES["catppuccin-latte"].scheme, "light");
+assert.equal(THEMES["catppuccin-mocha"].scheme, "dark");
 
 console.log("check-glass: ok");
