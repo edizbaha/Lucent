@@ -1015,4 +1015,13 @@ export const ko: Dictionary = {
   "settings.dockDisplayHint": "모든 일반 창 위에 표시하거나 바탕 화면에서만 표시합니다",
   "settings.dockDisplay.all": "모든 창",
   "settings.dockDisplay.desktop": "바탕 화면만",
+  "apps.newGroup": "새 앱 그룹…",
+  "apps.addToGroup": "앱 그룹에 추가",
+  "apps.groupDefaultName": "앱 그룹",
+  "apps.groupOpen": "그룹 열기",
+  "apps.groupAddApp": "앱 추가",
+  "apps.groupRename": "그룹 이름 바꾸기",
+  "apps.groupDelete": "그룹 삭제",
+  "apps.groupEmpty": "이 그룹에 아직 앱이 없습니다. 여러 앱을 추가해 여기에서 실행하세요.",
+  "apps.groupSearch": "추가할 앱 검색…",
 };

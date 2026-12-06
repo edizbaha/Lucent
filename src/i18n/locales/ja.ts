@@ -1015,4 +1015,13 @@ export const ja: Dictionary = {
   "settings.dockDisplayHint": "すべての通常ウィンドウの上に表示するか、デスクトップのみに表示するかを選びます",
   "settings.dockDisplay.all": "すべてのウィンドウ",
   "settings.dockDisplay.desktop": "デスクトップのみ",
+  "apps.newGroup": "新しいアプリグループ…",
+  "apps.addToGroup": "アプリグループに追加",
+  "apps.groupDefaultName": "アプリグループ",
+  "apps.groupOpen": "グループを開く",
+  "apps.groupAddApp": "アプリを追加",
+  "apps.groupRename": "グループ名を変更",
+  "apps.groupDelete": "グループを削除",
+  "apps.groupEmpty": "このグループにはまだアプリがありません。複数のアプリを追加してここから起動できます。",
+  "apps.groupSearch": "追加するアプリを検索…",
 };

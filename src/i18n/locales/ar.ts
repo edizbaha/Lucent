@@ -1015,4 +1015,13 @@ export const ar: Dictionary = {
   "settings.dockDisplayHint": "إظهار الشريط فوق جميع النوافذ العادية أو على سطح المكتب فقط",
   "settings.dockDisplay.all": "كل النوافذ",
   "settings.dockDisplay.desktop": "سطح المكتب فقط",
+  "apps.newGroup": "مجموعة تطبيقات جديدة…",
+  "apps.addToGroup": "إضافة إلى مجموعة تطبيقات",
+  "apps.groupDefaultName": "مجموعة تطبيقات",
+  "apps.groupOpen": "فتح المجموعة",
+  "apps.groupAddApp": "إضافة تطبيقات",
+  "apps.groupRename": "إعادة تسمية المجموعة",
+  "apps.groupDelete": "حذف المجموعة",
+  "apps.groupEmpty": "لا توجد تطبيقات في هذه المجموعة بعد. أضف عدة تطبيقات لتشغيلها من هنا.",
+  "apps.groupSearch": "ابحث عن تطبيقات لإضافتها…",
 };

@@ -1015,4 +1015,13 @@ export const fa: Dictionary = {
   "settings.dockDisplayHint": "نوار را روی همه پنجره‌های عادی نشان می‌دهد یا فقط روی دسکتاپ",
   "settings.dockDisplay.all": "همه پنجره‌ها",
   "settings.dockDisplay.desktop": "فقط دسکتاپ",
+  "apps.newGroup": "گروه برنامه جدید…",
+  "apps.addToGroup": "افزودن به گروه برنامه",
+  "apps.groupDefaultName": "گروه برنامه",
+  "apps.groupOpen": "باز کردن گروه",
+  "apps.groupAddApp": "افزودن برنامه",
+  "apps.groupRename": "تغییر نام گروه",
+  "apps.groupDelete": "حذف گروه",
+  "apps.groupEmpty": "این گروه هنوز برنامه‌ای ندارد. چند برنامه اضافه کنید تا از اینجا باز شوند.",
+  "apps.groupSearch": "جستجوی برنامه برای افزودن…",
 };

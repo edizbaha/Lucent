@@ -104,3 +104,44 @@ export function findCustomAppIconFit(
   const hit = findCustomAppIcon(map, keys);
   return hit === "cover" ? "cover" : "contain";
 }
+
+export interface AppGroupItemLike {
+  name: string;
+  launchPath: string;
+  iconKey: string;
+  exePath?: string | null;
+}
+
+export interface AppGroupLike<T extends AppGroupItemLike = AppGroupItemLike> {
+  id: string;
+  name: string;
+  apps: T[];
+  iconImage?: string | null;
+  iconFit?: "cover" | "contain";
+}
+
+/** Generate a stable id for a new dock App Group. */
+export function newAppGroupId(): string {
+  return `group-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** Add `item` to `group` unless an entry with the same `launchPath` (case-insensitive) is already inside. */
+export function addItemToGroup<G extends AppGroupLike>(group: G, item: AppGroupItemLike): G {
+  const path = item.launchPath.trim();
+  if (!path) return group;
+  const norm = path.toLowerCase();
+  if (group.apps.some((a) => a.launchPath.trim().toLowerCase() === norm)) return group;
+  const clean: AppGroupItemLike = {
+    name: item.name.trim() || "App",
+    launchPath: path,
+    iconKey: item.iconKey.trim() || path,
+    exePath: item.exePath ?? null,
+  };
+  return { ...group, apps: [...group.apps, clean] };
+}
+
+/** Remove any entry matching `launchPath` (case-insensitive) from `group`. */
+export function removeItemFromGroup<G extends AppGroupLike>(group: G, launchPath: string): G {
+  const norm = launchPath.trim().toLowerCase();
+  return { ...group, apps: group.apps.filter((a) => a.launchPath.trim().toLowerCase() !== norm) };
+}

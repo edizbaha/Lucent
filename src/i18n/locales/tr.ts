@@ -1015,4 +1015,13 @@ export const tr: Dictionary = {
   "settings.dockDisplayHint": "Normal ve büyütülmüş tüm pencerelerde gösterir (tam ekran film/oyunda alttaki ayar gizler) veya yalnızca masaüstünde gösterir",
   "settings.dockDisplay.all": "Tüm pencerelerde",
   "settings.dockDisplay.desktop": "Yalnızca masaüstünde",
+  "apps.newGroup": "Yeni App Group oluştur…",
+  "apps.addToGroup": "App Group'a ekle",
+  "apps.groupDefaultName": "App Group",
+  "apps.groupOpen": "Grubu aç",
+  "apps.groupAddApp": "Uygulama ekle",
+  "apps.groupRename": "Grubu yeniden adlandır",
+  "apps.groupDelete": "Grubu sil",
+  "apps.groupEmpty": "Bu grupta henüz uygulama yok. Buradan başlatmak için birden fazla uygulama ekleyin.",
+  "apps.groupSearch": "Eklenecek uygulama ara…",
 };

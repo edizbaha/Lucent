@@ -148,6 +148,8 @@ export interface Settings {
   appsScope: "all" | "monitor";
   /** Dock app icons in this order (app ids); the others follow in their usual order. */
   appOrder: string[];
+  /** User-defined dock app groups (folder popovers launching multiple apps). */
+  appGroups?: AppGroup[];
   /** Custom dock/menu app icons: lowercased app id/path -> stored media file name (`wgmedia://`). */
   customAppIcons?: Record<string, string>;
   /** Per-app custom icon fit mode ("contain" by default, "cover" fills the icon box). */
@@ -459,6 +461,21 @@ export interface AppWindow {
   title: string;
   isMinimized: boolean;
   isActive: boolean;
+}
+
+export interface AppGroupItem {
+  name: string;
+  launchPath: string;
+  iconKey: string;
+  exePath?: string | null;
+}
+
+export interface AppGroup {
+  id: string;
+  name: string;
+  apps: AppGroupItem[];
+  iconImage?: string | null;
+  iconFit?: "cover" | "contain";
 }
 
 export interface AppEntry {

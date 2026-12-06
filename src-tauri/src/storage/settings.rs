@@ -165,6 +165,36 @@ impl Default for PrayerConfig {
     }
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AppGroupItem {
+    pub name: String,
+    pub launch_path: String,
+    pub icon_key: String,
+    pub exe_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AppGroup {
+    pub id: String,
+    pub name: String,
+    pub apps: Vec<AppGroupItem>,
+    pub icon_image: Option<String>,
+    pub icon_fit: String,
+}
+impl Default for AppGroup {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            name: "App Group".into(),
+            apps: Vec::new(),
+            icon_image: None,
+            icon_fit: "contain".into(),
+        }
+    }
+}
+
 /// Default « Clair ↔ Givré » level: clear enough for the desktop to read through the glass.
 pub const DEFAULT_FROST_LEVEL: f64 = 0.2;
 /// Default, min and max dwell duration before peeking the dock over a fullscreen app (ms).
@@ -250,6 +280,8 @@ pub struct Settings {
     pub app_icon_frame: bool,
     /// Dock app icons in this order (app ids); apps not listed follow in their usual order.
     pub app_order: Vec<String>,
+    /// User-defined dock app groups (folder popovers launching multiple apps).
+    pub app_groups: Vec<AppGroup>,
     /// How many app icons the dock shows (0 = all).
     pub apps_max: u32,
     /// Percent per wheel notch over a dock app icon (that app's mixer volume): 1, 2 or 5.
@@ -338,6 +370,7 @@ impl Default for Settings {
             disabled_modules: Vec::new(),
             apps_scope: "all".into(),
             app_order: Vec::new(),
+            app_groups: Vec::new(),
             custom_app_icons: std::collections::HashMap::new(),
             custom_app_icon_fits: std::collections::HashMap::new(),
             app_icon_frame: false,
@@ -476,6 +509,44 @@ impl Settings {
                 (!key.is_empty() && matches!(v.as_str(), "cover" | "contain")).then_some((key, v))
             })
             .collect();
+        let mut seen_groups = std::collections::HashSet::new();
+        settings.app_groups = settings
+            .app_groups
+            .into_iter()
+            .filter_map(|mut g| {
+                let id = g.id.trim().to_string();
+                if id.is_empty() || !seen_groups.insert(id.to_ascii_lowercase()) {
+                    return None;
+                }
+                g.id = id;
+                let name = g.name.trim();
+                g.name = if name.is_empty() { "App Group".into() } else { name.to_string() };
+                g.icon_image.take_if(|img| !crate::storage::media::valid_name(img));
+                if g.icon_fit != "cover" {
+                    g.icon_fit = "contain".into();
+                }
+                let mut seen_apps = std::collections::HashSet::new();
+                g.apps = g
+                    .apps
+                    .into_iter()
+                    .filter_map(|mut item| {
+                        let launch = item.launch_path.trim().to_string();
+                        if launch.is_empty() || !seen_apps.insert(launch.to_ascii_lowercase()) {
+                            return None;
+                        }
+                        item.launch_path = launch.clone();
+                        if item.icon_key.trim().is_empty() {
+                            item.icon_key = launch;
+                        }
+                        if item.name.trim().is_empty() {
+                            item.name = "App".into();
+                        }
+                        Some(item)
+                    })
+                    .collect();
+                Some(g)
+            })
+            .collect();
         if settings.start_button_fit != "contain" {
             settings.start_button_fit = "cover".into();
         }
@@ -543,6 +614,11 @@ mod tests {
         assert!(!s.custom_app_icons.contains_key("bad"));
         assert_eq!(s.custom_app_icon_fits.get("c:\\apps\\foo.exe").map(String::as_str), Some("cover"));
         assert!(!s.custom_app_icon_fits.contains_key("bad"));
+        let (s, _) = Settings::parse(r#"{"schema":8,"appGroups":[{"id":"g1","name":"Tools","iconImage":"..\\bad.png","iconFit":"stretch","apps":[{"name":"Code","launchPath":"C:\\Code.exe"},{"name":"Dup","launchPath":"c:\\code.exe"},{"name":"Empty","launchPath":""}]},{"id":"","name":"Skip"}]}"#);
+        assert_eq!(s.app_groups.len(), 1);
+        assert_eq!(s.app_groups[0].icon_image, None);
+        assert_eq!(s.app_groups[0].icon_fit, "contain");
+        assert_eq!(s.app_groups[0].apps.len(), 1);
         let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":10,"appIconFrame":true}"#);
         assert_eq!(s.fullscreen_dwell_ms, 100);
         assert!(s.app_icon_frame);

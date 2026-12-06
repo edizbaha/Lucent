@@ -1015,4 +1015,13 @@ export const de: Dictionary = {
   "settings.dockDisplayHint": "Zeigt die Leiste über allen normalen Fenstern (bei Vollbildfilmen/-spielen unten ausgeblendet) oder nur auf dem Desktop",
   "settings.dockDisplay.all": "Allen Fenstern",
   "settings.dockDisplay.desktop": "Nur Desktop",
+  "apps.newGroup": "Neue App-Gruppe…",
+  "apps.addToGroup": "Zu App-Gruppe hinzufügen",
+  "apps.groupDefaultName": "App-Gruppe",
+  "apps.groupOpen": "Gruppe öffnen",
+  "apps.groupAddApp": "Apps hinzufügen",
+  "apps.groupRename": "Gruppe umbenennen",
+  "apps.groupDelete": "Gruppe löschen",
+  "apps.groupEmpty": "Diese Gruppe enthält noch keine Apps. Fügen Sie mehrere Apps hinzu, um sie hier zu starten.",
+  "apps.groupSearch": "Apps zum Hinzufügen suchen…",
 };

@@ -1349,6 +1349,7 @@ impl AutoHide {
 }
 
 /// Optional long-dwell peek while a fullscreen app has the dock hidden (`fullscreen_dwell_reveal`).
+#[cfg(test)]
 pub const FULLSCREEN_DWELL: Duration = Duration::from_millis(650);
 /// Cursor wobble (physical px) that still counts as resting.
 const DWELL_JITTER_PX: i32 = 2;

@@ -1015,4 +1015,13 @@ export const it: Dictionary = {
   "settings.dockDisplayHint": "Mostra la barra sopra tutte le finestre normali o solo sul desktop",
   "settings.dockDisplay.all": "Tutte le finestre",
   "settings.dockDisplay.desktop": "Solo desktop",
+  "apps.newGroup": "Nuovo gruppo app…",
+  "apps.addToGroup": "Aggiungi a gruppo app",
+  "apps.groupDefaultName": "Gruppo app",
+  "apps.groupOpen": "Apri gruppo",
+  "apps.groupAddApp": "Aggiungi app",
+  "apps.groupRename": "Rinomina gruppo",
+  "apps.groupDelete": "Elimina gruppo",
+  "apps.groupEmpty": "Questo gruppo non ha ancora app. Aggiungi più app per avviarle da qui.",
+  "apps.groupSearch": "Cerca app da aggiungere…",
 };

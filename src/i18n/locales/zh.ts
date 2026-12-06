@@ -1015,4 +1015,13 @@ export const zh: Dictionary = {
   "settings.dockDisplayHint": "在所有常规窗口上方显示（全屏电影/游戏由下方选项隐藏），或仅在桌面显示",
   "settings.dockDisplay.all": "所有窗口",
   "settings.dockDisplay.desktop": "仅桌面",
+  "apps.newGroup": "新建应用组…",
+  "apps.addToGroup": "添加到应用组",
+  "apps.groupDefaultName": "应用组",
+  "apps.groupOpen": "打开应用组",
+  "apps.groupAddApp": "添加应用",
+  "apps.groupRename": "重命名应用组",
+  "apps.groupDelete": "删除应用组",
+  "apps.groupEmpty": "此应用组还没有应用。添加多个应用即可从这里启动。",
+  "apps.groupSearch": "搜索要添加的应用…",
 };

@@ -42,6 +42,7 @@ import { availableMonitors, primaryMonitor } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BrandGlyph } from "./ui";
 import { APP_ICON_ACCEPT, AppIcon, resetCustomAppIcon, saveCustomAppIcon, setCustomAppIconFit } from "./AppIcon";
+import { AppGroupIcon } from "./AppGroupButton";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
 import { MotionPresets, TintDrop } from "./SetupWizard";
@@ -56,10 +57,10 @@ import { patchSettings, useSettings } from "../lib/hooks";
 import { clamp, formatPercent } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useAmbientColors } from "../lib/useAmbient";
-import { APP_VOLUME_STEPS, appIconCandidates, findCustomAppIcon, findCustomAppIconFit, moveId, orderApps } from "../lib/dockApps";
+import { APP_VOLUME_STEPS, appIconCandidates, findCustomAppIcon, findCustomAppIconFit, moveId, newAppGroupId, orderApps } from "../lib/dockApps";
 import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
-import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/lucent";
+import type { AccountStatus, AppEntry, AppGroup, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/lucent";
 
 type Tab = "general" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced" | "report";
 
@@ -689,8 +690,8 @@ function AppearanceTab({ s }: { s: Settings }) {
                     background: id === "transparent"
                       ? "repeating-conic-gradient(rgb(255 255 255 / 0.22) 0 25%, transparent 0 50%) 0 0 / 11px 11px"
                       : tokens.usesGlassShader
-                      ? `radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.55), transparent 42%), linear-gradient(${tokens.surface}, ${tokens.surface}), linear-gradient(135deg in oklch, rgb(120 160 255), rgb(255 140 190))`
-                      : `radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.35), transparent 45%), ${tokens.surface}`,
+                        ? `radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.55), transparent 42%), linear-gradient(${tokens.surface}, ${tokens.surface}), linear-gradient(135deg in oklch, rgb(120 160 255), rgb(255 140 190))`
+                        : `radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.35), transparent 45%), ${tokens.surface}`,
                     border: tokens.border,
                     outline: active ? "2px solid var(--set-accent)" : "2px solid transparent",
                     outlineOffset: 3,
@@ -817,7 +818,13 @@ function AppOrderSection({ s }: { s: Settings }) {
       window.clearInterval(timer);
     };
   }, []);
-  const ordered = orderApps(apps, s.appOrder ?? []);
+  const groups = s.appGroups ?? [];
+  type OrderSlot = { id: string; kind: "app"; app: AppEntry } | { id: string; kind: "group"; group: AppGroup };
+  const combined: OrderSlot[] = [
+    ...apps.map((app): OrderSlot => ({ id: app.id, kind: "app", app })),
+    ...groups.map((group): OrderSlot => ({ id: group.id, kind: "group", group })),
+  ];
+  const ordered = orderApps(combined, s.appOrder ?? []);
   const max = s.appsMax ?? 0;
   const move = (from: number, to: number) => update((x) => ({ ...x, appOrder: moveId(ordered.map((a) => a.id), from, to) }));
   const arrow = "lgs-btn lb-focus flex h-7 w-7 items-center justify-center rounded-full border-none disabled:opacity-35";
@@ -826,15 +833,47 @@ function AppOrderSection({ s }: { s: Settings }) {
       title={t("settings.appOrder")}
       description={t("settings.appOrderHint")}
       aside={
-        <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold disabled:opacity-40" disabled={!s.appOrder?.length} onClick={() => update((x) => ({ ...x, appOrder: [] }))}>
-          {t("settings.appOrderReset")}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            className="lgs-btn lb-focus flex shrink-0 items-center gap-1 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold"
+            onClick={() =>
+              update((x) => ({
+                ...x,
+                appGroups: [...(x.appGroups ?? []), { id: newAppGroupId(), name: t("apps.groupDefaultName"), apps: [], iconImage: null, iconFit: "contain" }],
+              }))
+            }
+          >
+            <Plus size={12} strokeWidth={2.4} /> {t("apps.newGroup")}
+          </button>
+          <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold disabled:opacity-40" disabled={!s.appOrder?.length} onClick={() => update((x) => ({ ...x, appOrder: [] }))}>
+            {t("settings.appOrderReset")}
+          </button>
+        </div>
       }
     >
       {iconErr && <div className="mb-1.5 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{iconErr}</div>}
       {ordered.length === 0 && <div className="py-2 text-[12px] lb-muted">{t("apps.none")}</div>}
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {ordered.map((a, i) => {
+        {ordered.map((slot, i) => {
+          if (slot.kind === "group") {
+            const g = slot.group;
+            return (
+              <li key={g.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1" style={{ opacity: max > 0 && i >= max ? 0.45 : 1 }}>
+                <span className="w-5 shrink-0 text-end text-[11px] tabular-nums lb-muted">{i + 1}</span>
+                <AppGroupIcon group={g} size={20} />
+                <span className="min-w-0 flex-1 truncate text-[12.5px]">
+                  {g.name} <span className="lb-muted">({g.apps.length})</span>
+                </span>
+                <button className={arrow} disabled={i === 0} aria-label={t("settings.moveUp", { name: g.name })} title={t("settings.moveUp", { name: g.name })} onClick={() => move(i, i - 1)}>
+                  <ArrowUp size={14} strokeWidth={2.4} />
+                </button>
+                <button className={arrow} disabled={i === ordered.length - 1} aria-label={t("settings.moveDown", { name: g.name })} title={t("settings.moveDown", { name: g.name })} onClick={() => move(i, i + 1)}>
+                  <ArrowDown size={14} strokeWidth={2.4} />
+                </button>
+              </li>
+            );
+          }
+          const a = slot.app;
           const candidates = appIconCandidates(a);
           const hasCustom = findCustomAppIcon(s.customAppIcons, candidates) !== null;
           const fit = findCustomAppIconFit(s.customAppIconFits, candidates);
@@ -1478,35 +1517,35 @@ function CalendarTab() {
   const count = (result?.data as { events?: unknown[] } | null)?.events?.length ?? 0;
   return (
     <Bento>
-    <Section
-      title={t("settings.ics")}
-      description={t("settings.icsDesc")}
-    >
-      <textarea
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder={configured ? t("settings.icsStored") : "https://calendar.google.com/calendar/ical/…/basic.ics"}
-        className="lb-focus lb-thin-scroll h-28 w-full resize-none rounded-lg border-none p-3 text-[12px] outline-none"
-        style={{ background: "var(--lb-card)" }}
-      />
-      <div className="flex items-center gap-2">
-        <button className="lgs-primary lb-focus rounded-lg border-none px-3 py-1.5 text-[12px] font-semibold" disabled={!value.trim()} onClick={() => void save(value)}>
-          {saved ? t("common.saved") : t("settings.saveFeeds")}
-        </button>
-        {configured && (
-          <button className="lgs-btn lb-focus rounded-lg border-none px-3 py-1.5 text-[12px]" onClick={() => void save("")}>
-            {t("settings.removeFeeds")}
+      <Section
+        title={t("settings.ics")}
+        description={t("settings.icsDesc")}
+      >
+        <textarea
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={configured ? t("settings.icsStored") : "https://calendar.google.com/calendar/ical/…/basic.ics"}
+          className="lb-focus lb-thin-scroll h-28 w-full resize-none rounded-lg border-none p-3 text-[12px] outline-none"
+          style={{ background: "var(--lb-card)" }}
+        />
+        <div className="flex items-center gap-2">
+          <button className="lgs-primary lb-focus rounded-lg border-none px-3 py-1.5 text-[12px] font-semibold" disabled={!value.trim()} onClick={() => void save(value)}>
+            {saved ? t("common.saved") : t("settings.saveFeeds")}
           </button>
-        )}
-        <span className="ms-auto text-[12px] lb-muted">
-          {result?.status === "ok" && t("settings.upcomingEvents", { count })}
-          {result?.status === "simulated" && t("settings.simulationMode")}
-          {result?.status === "error" && <span style={{ color: "var(--lb-amber)" }}>{result.error}</span>}
-        </span>
-        <ProviderBadge id="calendar" />
-      </div>
-      {error && <div className="text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
-    </Section>
+          {configured && (
+            <button className="lgs-btn lb-focus rounded-lg border-none px-3 py-1.5 text-[12px]" onClick={() => void save("")}>
+              {t("settings.removeFeeds")}
+            </button>
+          )}
+          <span className="ms-auto text-[12px] lb-muted">
+            {result?.status === "ok" && t("settings.upcomingEvents", { count })}
+            {result?.status === "simulated" && t("settings.simulationMode")}
+            {result?.status === "error" && <span style={{ color: "var(--lb-amber)" }}>{result.error}</span>}
+          </span>
+          <ProviderBadge id="calendar" />
+        </div>
+        {error && <div className="text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+      </Section>
     </Bento>
   );
 }
@@ -1654,11 +1693,11 @@ function AutomationsTab({ s }: { s: Settings }) {
         </Row>
       </Section>
       <Section title={t("settings.resetHistory")}>
-      <Row label={t("settings.resetHistory")} hint={t("settings.resetHistoryHint")}>
-        <button className="lgs-btn lb-focus rounded-lg border-none px-2.5 py-1 text-[12px]" onClick={() => void broadcast("automation:reset", null)}>
-          {t("common.reset")}
-        </button>
-      </Row>
+        <Row label={t("settings.resetHistory")} hint={t("settings.resetHistoryHint")}>
+          <button className="lgs-btn lb-focus rounded-lg border-none px-2.5 py-1 text-[12px]" onClick={() => void broadcast("automation:reset", null)}>
+            {t("common.reset")}
+          </button>
+        </Row>
       </Section>
     </Bento>
   );
@@ -1720,9 +1759,9 @@ function stepsFrom(snapshot: Record<string, unknown>): string {
 /** One request at a time: a second one (React's dev double mount) took a fresh snapshot with Settings in front over the hotkey's. */
 let snapshotRequest: Promise<Record<string, unknown>> | null = null;
 const requestSnapshot = () =>
-  (snapshotRequest ??= ipc.bugReportSnapshot().finally(() => {
-    snapshotRequest = null;
-  }));
+(snapshotRequest ??= ipc.bugReportSnapshot().finally(() => {
+  snapshotRequest = null;
+}));
 
 function BugReportTab() {
   const { t } = useI18n();

@@ -500,6 +500,15 @@ const en = {
   "apps.changeIcon": "Change icon…",
   "apps.resetIcon": "Reset icon",
   "apps.iconBadType": "Only PNG, JPG, WebP, GIF and ICO images work here.",
+  "apps.newGroup": "New App Group…",
+  "apps.addToGroup": "Add to App Group",
+  "apps.groupDefaultName": "App Group",
+  "apps.groupOpen": "Open group",
+  "apps.groupAddApp": "Add apps",
+  "apps.groupRename": "Rename group",
+  "apps.groupDelete": "Delete group",
+  "apps.groupEmpty": "This group has no apps yet. Add multiple apps to launch them from here.",
+  "apps.groupSearch": "Search apps to add…",
 
   // ------------------------------------------------------------ utilities
   "pomodoro.focus": "Focus {round}/4",
@@ -1545,6 +1554,15 @@ const fr: Dictionary = {
   "apps.changeIcon": "Changer l'icône…",
   "apps.resetIcon": "Rétablir l'icône par défaut",
   "apps.iconBadType": "Seules les images PNG, JPG, WebP, GIF et ICO fonctionnent ici.",
+  "apps.newGroup": "Nouveau groupe d'apps…",
+  "apps.addToGroup": "Ajouter à un groupe",
+  "apps.groupDefaultName": "Groupe d'apps",
+  "apps.groupOpen": "Ouvrir le groupe",
+  "apps.groupAddApp": "Ajouter des apps",
+  "apps.groupRename": "Renommer le groupe",
+  "apps.groupDelete": "Supprimer le groupe",
+  "apps.groupEmpty": "Ce groupe est vide. Ajoutez plusieurs apps pour les lancer d'ici.",
+  "apps.groupSearch": "Rechercher une app à ajouter…",
 
   // ------------------------------------------------------------ utilities
   "pomodoro.focus": "Focus {round}/4",

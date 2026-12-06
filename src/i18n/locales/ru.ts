@@ -1015,4 +1015,13 @@ export const ru: Dictionary = {
   "settings.dockDisplayHint": "Показывать панель поверх всех обычных окон или только на рабочем столе",
   "settings.dockDisplay.all": "Всех окон",
   "settings.dockDisplay.desktop": "Только рабочий стол",
+  "apps.newGroup": "Новая группа приложений…",
+  "apps.addToGroup": "Добавить в группу",
+  "apps.groupDefaultName": "Группа приложений",
+  "apps.groupOpen": "Открыть группу",
+  "apps.groupAddApp": "Добавить приложения",
+  "apps.groupRename": "Переименовать группу",
+  "apps.groupDelete": "Удалить группу",
+  "apps.groupEmpty": "В этой группе пока нет приложений. Добавьте несколько, чтобы запускать их отсюда.",
+  "apps.groupSearch": "Поиск приложений для добавления…",
 };

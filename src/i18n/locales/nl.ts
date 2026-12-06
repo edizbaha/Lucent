@@ -1028,4 +1028,13 @@ export const nl: Dictionary = {
   "settings.dockDisplayHint": "Toont de balk boven alle normale vensters of alleen op het bureaublad",
   "settings.dockDisplay.all": "Alle vensters",
   "settings.dockDisplay.desktop": "Alleen bureaublad",
+  "apps.newGroup": "Nieuwe app-groep…",
+  "apps.addToGroup": "Toevoegen aan app-groep",
+  "apps.groupDefaultName": "App-groep",
+  "apps.groupOpen": "Groep openen",
+  "apps.groupAddApp": "Apps toevoegen",
+  "apps.groupRename": "Groep hernoemen",
+  "apps.groupDelete": "Groep verwijderen",
+  "apps.groupEmpty": "Deze groep heeft nog geen apps. Voeg meerdere apps toe om ze hier te starten.",
+  "apps.groupSearch": "Apps zoeken om toe te voegen…",
 };

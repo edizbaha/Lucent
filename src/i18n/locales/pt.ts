@@ -1015,4 +1015,13 @@ export const pt: Dictionary = {
   "settings.dockDisplayHint": "Mostra a barra sobre todas as janelas normais ou apenas na área de trabalho",
   "settings.dockDisplay.all": "Todas as janelas",
   "settings.dockDisplay.desktop": "Apenas área de trabalho",
+  "apps.newGroup": "Novo grupo de apps…",
+  "apps.addToGroup": "Adicionar ao grupo de apps",
+  "apps.groupDefaultName": "Grupo de apps",
+  "apps.groupOpen": "Abrir grupo",
+  "apps.groupAddApp": "Adicionar apps",
+  "apps.groupRename": "Renomear grupo",
+  "apps.groupDelete": "Excluir grupo",
+  "apps.groupEmpty": "Este grupo ainda não tem apps. Adicione vários apps para abri-los por aqui.",
+  "apps.groupSearch": "Buscar apps para adicionar…",
 };

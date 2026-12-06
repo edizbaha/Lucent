@@ -10,9 +10,10 @@
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AppWindow as AppWindowIcon, Clock, FolderOpen, ImagePlus, OctagonX, Pin, PinOff, Plus, RotateCcw, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
+import { AppWindow as AppWindowIcon, Clock, FolderOpen, FolderPlus, ImagePlus, OctagonX, Pin, PinOff, Plus, RotateCcw, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { APP_ICON_ACCEPT, resetCustomAppIcon, saveCustomAppIcon, setCustomAppIconFit, useCustomAppIcon } from "../components/AppIcon";
+import { AppGroupButton } from "../components/AppGroupButton";
+import { APP_ICON_ACCEPT, resetCustomAppIcon, saveCustomAppIcon, saveGroupIcon, setCustomAppIconFit, useCustomAppIcon } from "../components/AppIcon";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Popover } from "../components/ui";
 import { WindowPreviewCard } from "../components/WindowPreviewCard";
@@ -20,10 +21,10 @@ import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
 import { canElevate, errorMessage, ipc, isExtraDock, subscribe } from "../lib/ipc";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
-import { exeKey, moveId, orderApps, stepVolume } from "../lib/dockApps";
+import { addItemToGroup, exeKey, moveId, newAppGroupId, orderApps, removeItemFromGroup, stepVolume } from "../lib/dockApps";
 import { pushDragCapture } from "../lib/hitRegions";
 import { isRtl } from "../lib/rtl";
-import type { AppAudio, AppEntry, BrowserProfile, RecentItem, WidgetProps } from "../types/lucent";
+import type { AppAudio, AppEntry, AppGroup, BrowserProfile, RecentItem, WidgetProps } from "../types/lucent";
 
 /** Successful icons only; misses are retried (the backend may be busy or the file still loading). */
 const iconCache = new Map<string, string>();
@@ -120,12 +121,14 @@ const PREVIEW_GRACE_MS = 250;
 
 function AppButton(props: {
   app: AppEntry;
+  groups: AppGroup[];
   onError: (msg: string) => void;
   onHoverStart: (app: AppEntry, el: HTMLElement) => void;
   onHoverEnd: () => void;
   onDismissPreview: () => void;
   onChanged: () => void;
   onPickIcon: (app: AppEntry) => void;
+  onCreateGroup: (initialApp?: AppEntry) => void;
   framed: boolean;
   dropTarget: boolean;
   /** Bumped each time files are dropped on this icon. */
@@ -134,7 +137,7 @@ function AppButton(props: {
   /** `translate` while an icon is dragged (this one follows the pointer, neighbours make room). */
   dragStyle?: React.CSSProperties;
 }) {
-  const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, onPickIcon, framed, dropTarget, dropCount, drag, dragStyle } = props;
+  const { app, groups, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, onPickIcon, onCreateGroup, framed, dropTarget, dropCount, drag, dragStyle } = props;
   const { t } = useI18n();
   const { url: customIcon, fit: customFit } = useCustomAppIcon(app);
   const nativeIcon = useIcon(app.iconKey);
@@ -309,6 +312,48 @@ function AppButton(props: {
           .then((path) => (path ? ipc.pinPaths([path]).then(onChanged) : undefined))
           .catch((e) => onError(errorMessage(e))),
     },
+    ...(target
+      ? [
+          {
+            id: "add-to-group",
+            label: t("apps.addToGroup"),
+            icon: FolderPlus,
+            submenu: [
+              ...groups.map((g) => {
+                const inGroup = g.apps.some((i) => i.launchPath.trim().toLowerCase() === target.trim().toLowerCase());
+                return {
+                  id: `group-${g.id}`,
+                  label: g.name,
+                  checked: inGroup,
+                  onSelect: () =>
+                    void patchSettings((s) => ({
+                      ...s,
+                      appGroups: (s.appGroups ?? []).map((x) => {
+                        if (x.id !== g.id) return x;
+                        return inGroup
+                          ? removeItemFromGroup(x, target)
+                          : addItemToGroup(x, { name: app.name, launchPath: target, iconKey: app.iconKey, exePath: app.exePath });
+                      }),
+                    })).catch((e) => onError(errorMessage(e))),
+                };
+              }),
+              {
+                id: "group-new-with-app",
+                label: t("apps.newGroup"),
+                icon: Plus,
+                separatorBefore: groups.length > 0,
+                onSelect: () => onCreateGroup(app),
+              },
+            ],
+          },
+        ]
+      : []),
+    {
+      id: "new-group",
+      label: t("apps.newGroup"),
+      icon: FolderPlus,
+      onSelect: () => onCreateGroup(),
+    },
   ];
 
   return (
@@ -463,16 +508,41 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   const iconFileRef = useRef<HTMLInputElement | null>(null);
-  const pendingIconApp = useRef<AppEntry | null>(null);
+  const pendingIcon = useRef<{ kind: "app"; app: AppEntry } | { kind: "group"; group: AppGroup } | null>(null);
   const pickIcon = useCallback((app: AppEntry) => {
-    pendingIconApp.current = app;
+    pendingIcon.current = { kind: "app", app };
     iconFileRef.current?.click();
   }, []);
+  const pickGroupIcon = useCallback((group: AppGroup) => {
+    pendingIcon.current = { kind: "group", group };
+    iconFileRef.current?.click();
+  }, []);
+  const [autoOpenGroupId, setAutoOpenGroupId] = useState<string | null>(null);
+  const createGroup = useCallback((initialApp?: AppEntry) => {
+    const id = newAppGroupId();
+    const initial = initialApp?.launchPath
+      ? [{ name: initialApp.name, launchPath: initialApp.launchPath, iconKey: initialApp.iconKey, exePath: initialApp.exePath }]
+      : [];
+    const baseName = initialApp?.name ? `${initialApp.name}` : t("apps.groupDefaultName");
+    const group: AppGroup = { id, name: baseName, apps: initial, iconImage: null, iconFit: "contain" };
+    void patchSettings((s) => ({
+      ...s,
+      appGroups: [...(s.appGroups ?? []), group],
+    }))
+      .then(() => setAutoOpenGroupId(id))
+      .catch((e) => setError(errorMessage(e)));
+  }, [t]);
   const hovered = hover ? apps.find((a) => a.id === hover.id && a.windows.length > 0) : undefined;
 
   const settings = useSettings();
   const framed = settings?.appIconFrame ?? false;
-  const ordered = orderApps(apps, settings?.appOrder ?? []);
+  const groups = preview ? [] : (settings?.appGroups ?? []);
+  type DockSlot = { id: string; kind: "app"; app: AppEntry } | { id: string; kind: "group"; group: AppGroup };
+  const combined: DockSlot[] = [
+    ...apps.map((app): DockSlot => ({ id: app.id, kind: "app", app })),
+    ...groups.map((group): DockSlot => ({ id: group.id, kind: "group", group })),
+  ];
+  const ordered = orderApps(combined, settings?.appOrder ?? []);
   const shown = preview ? ordered : orderApps(ordered, [], settings?.appsMax ?? 0);
 
   // Drag one icon sideways to a new slot. Slots are walked by screen `left` (the strip is mirrored in RTL).
@@ -688,10 +758,41 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   return (
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
       <div ref={stripRef} data-mag-group="apps" className={`flex items-center ${framed ? "gap-[4px]" : "gap-[2px]"} ${vertical ? "w-full flex-col" : "h-full"}`}>
-        {shown.map((app, i) => (
-          <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} onPickIcon={pickIcon} framed={framed} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
-        ))}
-        {apps.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
+        {shown.map((slot, i) =>
+          slot.kind === "app" ? (
+            <AppButton
+              key={slot.id}
+              app={slot.app}
+              groups={groups}
+              onError={setError}
+              onHoverStart={hoverStart}
+              onHoverEnd={scheduleClose}
+              onDismissPreview={dismissPreview}
+              onChanged={reload}
+              onPickIcon={pickIcon}
+              onCreateGroup={createGroup}
+              framed={framed}
+              dropTarget={dropId === slot.id}
+              dropCount={drops[slot.id] ?? 0}
+              drag={handlers}
+              dragStyle={dragStyle(i, slot.id)}
+            />
+          ) : (
+            <AppGroupButton
+              key={slot.id}
+              group={slot.group}
+              runningApps={apps}
+              framed={framed}
+              onError={setError}
+              onPickGroupIcon={pickGroupIcon}
+              drag={handlers}
+              dragStyle={dragStyle(i, slot.id)}
+              autoOpen={autoOpenGroupId === slot.id}
+              onAutoOpened={() => setAutoOpenGroupId(null)}
+            />
+          ),
+        )}
+        {shown.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>
       {/* Outside the menu: the file dialog blurs the dock, closing the context menu before onChange fires. */}
       <input
@@ -701,11 +802,14 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          const app = pendingIconApp.current;
-          pendingIconApp.current = null;
+          const target = pendingIcon.current;
+          pendingIcon.current = null;
           e.target.value = "";
-          if (file && app) {
-            void saveCustomAppIcon(app, file, t("apps.iconBadType")).catch((err) => setError(errorMessage(err)));
+          if (!file || !target) return;
+          if (target.kind === "app") {
+            void saveCustomAppIcon(target.app, file, t("apps.iconBadType")).catch((err) => setError(errorMessage(err)));
+          } else {
+            void saveGroupIcon(target.group.id, file, t("apps.iconBadType")).catch((err) => setError(errorMessage(err)));
           }
         }}
       />

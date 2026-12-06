@@ -1,6 +1,6 @@
 // Self-check for src/lib/dockApps.ts (Node >= 23 strips the TypeScript types): node scripts/check-dock-apps.mjs
 import assert from "node:assert/strict";
-import { appIconCandidates, customAppIconKey, exeKey, findCustomAppIcon, findCustomAppIconFit, moveId, orderApps, resolveImageExtension, stepVolume } from "../src/lib/dockApps.ts";
+import { addItemToGroup, appIconCandidates, customAppIconKey, exeKey, findCustomAppIcon, findCustomAppIconFit, moveId, newAppGroupId, orderApps, removeItemFromGroup, resolveImageExtension, stepVolume } from "../src/lib/dockApps.ts";
 
 // Volume step: wheel up = louder, clamped to 0..100, only 1 / 2 / 5.
 assert.equal(stepVolume(40, -100, 5), 45);
@@ -51,5 +51,17 @@ assert.equal(
 assert.equal(findCustomAppIcon({}, appIconCandidates(sampleApp)), null);
 assert.equal(findCustomAppIconFit({ "C:\\Apps\\Foo.EXE": "cover" }, appIconCandidates(sampleApp)), "cover");
 assert.equal(findCustomAppIconFit({}, appIconCandidates(sampleApp)), "contain");
+
+// App Group helpers: unique id, case-insensitive deduplication, removal.
+const gid = newAppGroupId();
+assert.ok(gid.startsWith("group-"));
+let grp = { id: gid, name: "Tools", apps: [] };
+grp = addItemToGroup(grp, { name: "Code", launchPath: "C:\\Apps\\Code.exe", iconKey: "C:\\Apps\\Code.exe" });
+grp = addItemToGroup(grp, { name: "Code Dup", launchPath: "c:\\apps\\code.exe", iconKey: "c:\\apps\\code.exe" });
+grp = addItemToGroup(grp, { name: "Git", launchPath: "C:\\Apps\\Git.exe", iconKey: "C:\\Apps\\Git.exe" });
+assert.equal(grp.apps.length, 2);
+grp = removeItemFromGroup(grp, "c:\\apps\\code.exe");
+assert.equal(grp.apps.length, 1);
+assert.equal(grp.apps[0].name, "Git");
 
 console.log("dock apps: ok");
