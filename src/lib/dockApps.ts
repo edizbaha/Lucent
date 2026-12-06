@@ -105,6 +105,19 @@ export function findCustomAppIconFit(
   return hit === "cover" ? "cover" : "contain";
 }
 
+/** Look up a custom app display name across candidate keys (case-insensitive). */
+export function findCustomAppName(
+  map: Record<string, string> | undefined,
+  keys: readonly (string | null | undefined)[],
+): string | null {
+  return findCustomAppIcon(map, keys);
+}
+
+/** Display name for an app: custom rename when present, otherwise `fallback`. */
+export function resolveAppName(app: AppIdentity, map: Record<string, string> | undefined, fallback: string): string {
+  return findCustomAppName(map, appIconCandidates(app)) ?? fallback;
+}
+
 export interface AppGroupItemLike {
   name: string;
   launchPath: string;

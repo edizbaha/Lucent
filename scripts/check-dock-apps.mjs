@@ -1,6 +1,6 @@
 // Self-check for src/lib/dockApps.ts (Node >= 23 strips the TypeScript types): node scripts/check-dock-apps.mjs
 import assert from "node:assert/strict";
-import { addItemToGroup, appIconCandidates, customAppIconKey, defaultSiteName, exeKey, findCustomAppIcon, findCustomAppIconFit, isWebUrl, moveId, newAppGroupId, newWebShortcutId, normalizeWebUrl, orderApps, removeItemFromGroup, resolveImageExtension, stepVolume, webFaviconUrl } from "../src/lib/dockApps.ts";
+import { addItemToGroup, appIconCandidates, customAppIconKey, defaultSiteName, exeKey, findCustomAppIcon, findCustomAppIconFit, isWebUrl, moveId, newAppGroupId, newWebShortcutId, normalizeWebUrl, orderApps, removeItemFromGroup, resolveAppName, resolveImageExtension, stepVolume, webFaviconUrl } from "../src/lib/dockApps.ts";
 
 // Volume step: wheel up = louder, clamped to 0..100, only 1 / 2 / 5.
 assert.equal(stepVolume(40, -100, 5), 45);
@@ -74,5 +74,7 @@ assert.equal(isWebUrl("https://github.com"), true);
 assert.equal(isWebUrl("C:\\Apps\\Code.exe"), false);
 assert.ok(webFaviconUrl("https://youtube.com")?.includes("youtube.com"));
 assert.ok(newWebShortcutId().startsWith("web-"));
+assert.equal(resolveAppName(sampleApp, { "C:\\Apps\\Foo.EXE": "My Foo" }, "Foo"), "My Foo");
+assert.equal(resolveAppName(sampleApp, {}, "Foo"), "Foo");
 
 console.log("dock apps: ok");

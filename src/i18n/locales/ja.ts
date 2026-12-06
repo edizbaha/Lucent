@@ -1033,4 +1033,9 @@ export const ja: Dictionary = {
   "apps.webUrlPlaceholder": "https://example.com",
   "apps.webNamePlaceholder": "サイト名（任意）",
   "apps.webInvalidUrl": "有効な http(s) リンクまたはドメインを入力してください。",
+  "settings.appIconRadius": "アプリアイコンの角丸",
+  "settings.appIconRadiusHint": "ドック上のアプリ・グループ・Webサイトアイコンの角の丸みを調整します",
+  "settings.searchIcon": "検索アイコン (1×1)",
+  "settings.searchIconHint": "検索ウィジェットが 1×1 サイズのときに表示するカスタム画像",
+  "apps.renameApp": "アプリ名を変更…",
 };

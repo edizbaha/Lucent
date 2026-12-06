@@ -1033,4 +1033,9 @@ export const es: Dictionary = {
   "apps.webUrlPlaceholder": "https://ejemplo.com",
   "apps.webNamePlaceholder": "Nombre del sitio (opcional)",
   "apps.webInvalidUrl": "Introduce una URL http(s) o dominio válido.",
+  "settings.appIconRadius": "Radio de esquinas de iconos",
+  "settings.appIconRadiusHint": "Redondea las esquinas de los iconos de apps, grupos y sitios web en el dock",
+  "settings.searchIcon": "Icono de Búsqueda (1×1)",
+  "settings.searchIconHint": "Imagen personalizada cuando el widget de Búsqueda está en tamaño 1×1",
+  "apps.renameApp": "Renombrar app…",
 };

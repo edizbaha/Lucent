@@ -518,6 +518,11 @@ const en = {
   "apps.webUrlPlaceholder": "https://example.com",
   "apps.webNamePlaceholder": "Site name (optional)",
   "apps.webInvalidUrl": "Enter a valid http(s) link or domain.",
+  "settings.appIconRadius": "App icon corner radius",
+  "settings.appIconRadiusHint": "Round the corners of app, group and website icons on the dock",
+  "settings.searchIcon": "Search icon (1×1)",
+  "settings.searchIconHint": "Custom image shown when the Search widget is at 1×1 size",
+  "apps.renameApp": "Rename app…",
 
   // ------------------------------------------------------------ utilities
   "pomodoro.focus": "Focus {round}/4",
@@ -1581,6 +1586,11 @@ const fr: Dictionary = {
   "apps.webUrlPlaceholder": "https://exemple.com",
   "apps.webNamePlaceholder": "Nom du site (facultatif)",
   "apps.webInvalidUrl": "Entrez une URL http(s) ou un domaine valide.",
+  "settings.appIconRadius": "Arrondi des icônes d'apps",
+  "settings.appIconRadiusHint": "Arrondit les coins des icônes d'applications, groupes et sites sur le dock",
+  "settings.searchIcon": "Icône Rechercher (1×1)",
+  "settings.searchIconHint": "Image personnalisée affichée quand le widget Rechercher est en taille 1×1",
+  "apps.renameApp": "Renommer l'application…",
 
   // ------------------------------------------------------------ utilities
   "pomodoro.focus": "Focus {round}/4",

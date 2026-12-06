@@ -10,10 +10,10 @@
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AppWindow as AppWindowIcon, Clock, FolderOpen, FolderPlus, Globe, ImagePlus, OctagonX, Pin, PinOff, Plus, RotateCcw, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
+import { AppWindow as AppWindowIcon, Clock, FolderOpen, FolderPlus, Globe, ImagePlus, OctagonX, Pencil, Pin, PinOff, Plus, RotateCcw, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AppGroupButton } from "../components/AppGroupButton";
-import { APP_ICON_ACCEPT, resetCustomAppIcon, saveCustomAppIcon, saveGroupIcon, saveWebShortcutIcon, setCustomAppIconFit, uploadMediaFile, useCustomAppIcon, WebSiteIcon } from "../components/AppIcon";
+import { APP_ICON_ACCEPT, resetCustomAppIcon, resetCustomAppName, saveCustomAppIcon, saveCustomAppName, saveGroupIcon, saveWebShortcutIcon, setCustomAppIconFit, uploadMediaFile, useCustomAppIcon, WebSiteIcon } from "../components/AppIcon";
 import { WebShortcutButton } from "../components/WebShortcutButton";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Popover } from "../components/ui";
@@ -22,7 +22,7 @@ import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
 import { canElevate, errorMessage, ipc, isExtraDock, subscribe } from "../lib/ipc";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
-import { addItemToGroup, defaultSiteName, exeKey, moveId, newAppGroupId, newWebShortcutId, normalizeWebUrl, orderApps, removeItemFromGroup, stepVolume } from "../lib/dockApps";
+import { addItemToGroup, defaultSiteName, exeKey, moveId, newAppGroupId, newWebShortcutId, normalizeWebUrl, orderApps, removeItemFromGroup, resolveAppName, stepVolume } from "../lib/dockApps";
 import { pushDragCapture } from "../lib/hitRegions";
 import { isRtl } from "../lib/rtl";
 import type { AppAudio, AppEntry, AppGroup, AppGroupItem, BrowserProfile, RecentItem, WebShortcut, WidgetProps } from "../types/lucent";
@@ -141,10 +141,15 @@ function AppButton(props: {
 }) {
   const { app, groups, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, onPickIcon, onCreateGroup, onAddWeb, framed, dropTarget, dropCount, drag, dragStyle } = props;
   const { t } = useI18n();
+  const appSettings = useSettings();
+  const displayName = resolveAppName(app, appSettings?.customAppNames, app.name);
+  const hasCustomName = displayName !== app.name;
   const { url: customIcon, fit: customFit } = useCustomAppIcon(app);
   const nativeIcon = useIcon(app.iconKey);
   const icon = customIcon ?? nativeIcon;
   const [menu, setMenu] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [draftName, setDraftName] = useState(displayName);
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const [recent, setRecent] = useState<RecentItem[]>([]);
   const [profiles, setProfiles] = useState<BrowserProfile[]>([]);
@@ -294,7 +299,17 @@ function AppButton(props: {
           disabled: !app.launchPath,
           onSelect: () => app.launchPath && ipc.pinApp(app.launchPath, app.name, app.iconKey).then(onChanged, (e) => onError(errorMessage(e))),
         },
-    { id: "change-icon", label: t("apps.changeIcon"), icon: ImagePlus, separatorBefore: true, onSelect: () => onPickIcon(app) },
+    {
+      id: "rename-app",
+      label: t("apps.renameApp"),
+      icon: Pencil,
+      separatorBefore: true,
+      onSelect: () => {
+        setDraftName(displayName);
+        setRenaming(true);
+      },
+    },
+    { id: "change-icon", label: t("apps.changeIcon"), icon: ImagePlus, onSelect: () => onPickIcon(app) },
     ...(customIcon
       ? [
           { id: "icon-cover", label: t("frame.cover"), checked: customFit === "cover", onSelect: () => void setCustomAppIconFit(app, "cover").catch((e) => onError(errorMessage(e))) },
@@ -369,11 +384,11 @@ function AppButton(props: {
       <button
         ref={ref}
         data-mag=""
-        data-mag-label={app.name}
+        data-mag-label={displayName}
         data-app-id={app.id}
-        className={`lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px] ${framed ? "lb-app-framed" : ""}`}
+        className={`lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center ${framed ? "lb-app-framed" : "rounded-[12px]"}`}
         style={{ width: framed ? "calc(var(--lb-icon) + 14px)" : "calc(var(--lb-icon) + 12px)", ...dragStyle }}
-        title={app.windows.length === 1 ? app.windows[0].title : app.name}
+        title={app.windows.length === 1 && !hasCustomName ? app.windows[0].title : displayName}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           press();
@@ -408,8 +423,8 @@ function AppButton(props: {
       >
         <span
           data-mag-icon=""
-          className="flex items-center justify-center"
-          style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", ["--lb-away" as string]: away }}
+          className="flex items-center justify-center overflow-hidden"
+          style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", borderRadius: "var(--lb-app-radius)", ["--lb-away" as string]: away }}
           // The bounce runs until the app has a window (checked once per hop, so it always lands), 10 s at most.
           onAnimationIteration={() => (running || Date.now() - bounceSince.current > 10_000) && setBouncing(false)}
         >
@@ -418,8 +433,8 @@ function AppButton(props: {
               src={icon}
               alt=""
               draggable={false}
-              className={`${imgClass} ${customIcon ? (customFit === "cover" ? "rounded-[7px] object-cover" : "rounded-[7px] object-contain") : ""}`}
-              style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", opacity: allMinimized ? 0.72 : 1, imageRendering: "auto" }}
+              className={`${imgClass} ${customIcon ? (customFit === "cover" ? "object-cover" : "object-contain") : ""}`}
+              style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", borderRadius: "var(--lb-app-radius)", opacity: allMinimized ? 0.72 : 1, imageRendering: "auto" }}
             />
           ) : (
             <AppWindowIcon style={{ width: "var(--lb-icon)", height: "var(--lb-icon)" }} className={`lb-muted ${imgClass}`} />
@@ -440,8 +455,50 @@ function AppButton(props: {
           </span>
         )}
       </button>
+      <Popover anchor={ref} open={renaming && !inPreview} onClose={() => setRenaming(false)} width={260} testId="app-rename-popover">
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setRenaming(false);
+            void saveCustomAppName(app, draftName).catch((err) => onError(errorMessage(err)));
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[13px] font-semibold">{t("apps.renameApp")}</span>
+            {hasCustomName && (
+              <button
+                type="button"
+                className="lb-card lb-focus flex shrink-0 items-center gap-1 border-none px-2 py-0.5 text-[11px] font-medium"
+                onClick={() => {
+                  setRenaming(false);
+                  void resetCustomAppName(app).catch((err) => onError(errorMessage(err)));
+                }}
+              >
+                <RotateCcw size={11} /> {t("common.reset")}
+              </button>
+            )}
+          </div>
+          <input
+            autoFocus
+            value={draftName}
+            onChange={(e) => setDraftName(e.target.value)}
+            placeholder={app.name}
+            className="rounded-lg border-none px-2.5 py-1.5 text-[12px] outline-none"
+            style={{ background: "var(--lb-card)", color: "var(--lb-text)" }}
+          />
+          <div className="flex justify-end gap-1.5">
+            <button type="button" className="lb-card lb-focus border-none px-2.5 py-1 text-[11.5px]" onClick={() => setRenaming(false)}>
+              {t("common.close")}
+            </button>
+            <button type="submit" className="lb-focus rounded-full border-none px-3 py-1 text-[11.5px] font-semibold" style={{ background: "var(--lb-accent)", color: "#fff" }}>
+              {t("common.done")}
+            </button>
+          </div>
+        </form>
+      </Popover>
       <Popover anchor={ref} open={menu} onClose={() => setMenu(false)} width={260}>
-        <div className="mb-1 truncate px-1 font-semibold">{app.name}</div>
+        <div className="mb-1 truncate px-1 font-semibold">{displayName}</div>
         {app.windows.map((w) => (
           <button
             key={w.hwnd}

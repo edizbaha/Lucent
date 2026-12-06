@@ -1033,4 +1033,9 @@ export const zh: Dictionary = {
   "apps.webUrlPlaceholder": "https://example.com",
   "apps.webNamePlaceholder": "网站名称（可选）",
   "apps.webInvalidUrl": "请输入有效的 http(s) 链接或域名。",
+  "settings.appIconRadius": "应用图标圆角",
+  "settings.appIconRadiusHint": "调整 Dock 上应用、应用组和网站图标的圆角程度",
+  "settings.searchIcon": "搜索图标 (1×1)",
+  "settings.searchIconHint": "搜索小组件为 1×1 尺寸时显示的自定义图片",
+  "apps.renameApp": "重命名应用…",
 };

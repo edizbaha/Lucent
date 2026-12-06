@@ -1046,4 +1046,9 @@ export const nl: Dictionary = {
   "apps.webUrlPlaceholder": "https://voorbeeld.nl",
   "apps.webNamePlaceholder": "Sitenaam (optioneel)",
   "apps.webInvalidUrl": "Voer een geldige http(s)-URL of domein in.",
+  "settings.appIconRadius": "Hoekradius van app-pictogrammen",
+  "settings.appIconRadiusHint": "Rondt de hoeken van app-, groep- en websitepictogrammen op het dock af",
+  "settings.searchIcon": "Zoekpictogram (1×1)",
+  "settings.searchIconHint": "Aangepaste afbeelding wanneer de Zoek-widget op 1×1 staat",
+  "apps.renameApp": "App hernoemen…",
 };

@@ -1033,4 +1033,9 @@ export const ko: Dictionary = {
   "apps.webUrlPlaceholder": "https://example.com",
   "apps.webNamePlaceholder": "사이트 이름(선택 사항)",
   "apps.webInvalidUrl": "올바른 http(s) 링크 또는 도메인을 입력하세요.",
+  "settings.appIconRadius": "앱 아이콘 모서리 둥글기",
+  "settings.appIconRadiusHint": "독의 앱, 그룹 및 웹사이트 아이콘 모서리를 둥글게 조절합니다",
+  "settings.searchIcon": "검색 아이콘 (1×1)",
+  "settings.searchIconHint": "검색 위젯 크기가 1×1일 때 표시할 사용자 지정 이미지",
+  "apps.renameApp": "앱 이름 바꾸기…",
 };

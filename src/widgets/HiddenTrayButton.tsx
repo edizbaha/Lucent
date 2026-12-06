@@ -8,7 +8,7 @@
 // the Windows taskbar, its tray and its overflow flyout are never shown or clicked. lucent's own
 // entry opens lucent's Settings modal or runs the restore-taskbar-and-quit path.
 
-import { AppWindow, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Power, Settings, type LucideIcon } from "lucide-react";
+import { AppWindow, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Power, RefreshCw, Settings, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Popover, placeBeside } from "../components/ui";
@@ -27,34 +27,23 @@ const SAMPLE: TrayIcon[] = [
   { id: "s3", name: "AMD Software", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: false },
 ];
 
-/** Card geometry: 5 columns of 24px icons, 8px gaps, 10px padding (about half the first 30 / 22 / 22 card). */
+/** Card geometry: 5 columns of 38px tiles (20px icons), 6px gaps, standard theme popover surface. */
 const COLUMNS = 5;
-const ICON = 24;
-const GAP = 8;
-const PAD = 10;
-const CARD_WIDTH = COLUMNS * ICON + (COLUMNS - 1) * GAP + 2 * PAD + 2;
+const CELL = 38;
+const ICON = 20;
+const GAP = 6;
+const CARD_WIDTH = 248;
 /** While the card is open the list is refreshed this often. */
 const REFRESH_MS = 3000;
-
-const CARD_SURFACE: CSSProperties = {
-  borderRadius: 16,
-  // The theme's popover finish (clear glossy sheen on the liquid-glass themes).
-  background: "var(--lb-menu)",
-  backdropFilter: "blur(30px) saturate(160%)",
-  WebkitBackdropFilter: "blur(30px) saturate(160%)",
-  border: "var(--lb-border)",
-  boxShadow: "0 18px 50px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgb(255 255 255 / 0.14)",
-  padding: PAD,
-};
 
 /** Last list, so reopening the card is instant. */
 let lastIcons: TrayIcon[] = [];
 
 function TrayGlyph({ icon, size }: { icon: TrayIcon; size: number }) {
   return icon.iconPng ? (
-    <img src={icon.iconPng} alt="" draggable={false} style={{ width: size, height: size }} />
+    <img src={icon.iconPng} alt="" draggable={false} style={{ width: size, height: size, objectFit: "contain" }} />
   ) : (
-    <AppWindow size={size - 2} color="rgba(255, 255, 255, 0.72)" />
+    <AppWindow size={size - 2} className="lb-muted" />
   );
 }
 
@@ -261,8 +250,28 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
         <Chevron size={17} strokeWidth={2.2} className="lb-muted" />
         {error && <span className="absolute end-[5px] top-[6px] h-1.5 w-1.5 rounded-full" style={{ background: "var(--lb-amber)" }} aria-hidden />}
       </button>
-      <Popover anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} surface={CARD_SURFACE} testId="tray-card">
-        <div data-testid="tray-panel" className="relative">
+      <Popover anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} testId="tray-card">
+        <div data-testid="tray-panel" className="relative" style={{ color: "var(--lb-text)" }}>
+          <div className="mb-2 flex items-center justify-between gap-2 border-0 border-b border-solid pb-1.5" style={{ borderColor: "var(--lb-track)" }}>
+            <span className="truncate text-[12px] font-semibold">{label}</span>
+            <div className="flex items-center gap-1.5">
+              {list.length > 0 && (
+                <span className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums lb-muted" style={{ background: "var(--lb-card)" }}>
+                  {list.length}
+                </span>
+              )}
+              {!preview && (
+                <button
+                  type="button"
+                  className="lb-icon-btn lb-focus h-5 w-5"
+                  aria-label={label}
+                  onClick={() => void load()}
+                >
+                  <RefreshCw size={11} className="lb-muted" />
+                </button>
+              )}
+            </div>
+          </div>
           {list.length > 0 ? (
             <div
               ref={gridRef}
@@ -275,8 +284,8 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
                   key={icon.id}
                   data-testid="tray-icon"
                   data-self={icon.isSelf ? "" : undefined}
-                  className="lb-tray-cell lb-focus flex items-center justify-center border-none bg-transparent p-0"
-                  style={{ width: ICON, height: ICON }}
+                  className="lb-tray-cell lb-focus flex items-center justify-center border-none p-0"
+                  style={{ width: CELL, height: CELL }}
                   aria-label={icon.name}
                   onPointerEnter={(e) => {
                     const r = e.currentTarget.getBoundingClientRect();
@@ -305,7 +314,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
               ))}
             </div>
           ) : (
-            <div className="py-1 text-center" style={{ fontSize: "var(--lb-small)", color: "rgba(255, 255, 255, 0.6)" }}>
+            <div className="py-2 text-center lb-muted" style={{ fontSize: "var(--lb-small)" }}>
               {loaded ? t("tray.none") : t("tray.loading")}
             </div>
           )}
@@ -318,8 +327,8 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
             )}
         </div>
         {usb.drives && usb.drives.length > 0 && (
-          <div data-testid="tray-usb" className="mt-3">
-            <div className="mb-1.5 text-[11px] font-semibold" style={{ color: "rgba(255, 255, 255, 0.6)" }}>{t("widget.usb.name")}</div>
+          <div data-testid="tray-usb" className="mt-2.5 border-0 border-t border-solid pt-2" style={{ borderColor: "var(--lb-track)" }}>
+            <div className="mb-1.5 text-[11px] font-semibold lb-muted">{t("widget.usb.name")}</div>
             {usb.error && <div className="mb-1.5 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{usb.error}</div>}
             <UsbDriveRows drives={usb.drives} busy={usb.busy} onEject={usb.eject} />
           </div>

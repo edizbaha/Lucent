@@ -12,11 +12,12 @@
 // 1x1: only the magnifying glass; a click (or the Windows key, `winKeySearch`) opens the flyout with the input.
 // With `winKeySearch` on, the main dock's widget asks the backend for the lone-Win hook while it is mounted.
 
-import { AppWindow, Calculator, ClipboardPaste, File, Folder, Globe, Layers, Lock, MoonStar, OctagonX, Pin, PinOff, Power, RotateCcw, Search, ShieldCheck, type LucideIcon } from "lucide-react";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import { AppWindow, Calculator, ClipboardPaste, File, Folder, Globe, ImagePlus, Layers, Lock, MoonStar, OctagonX, Pin, PinOff, Power, RotateCcw, Search, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AppIcon } from "../components/AppIcon";
-import { ContextMenu } from "../components/ContextMenu";
+import { APP_ICON_ACCEPT, AppIcon, resetSearchIcon, saveSearchIcon, setSearchIconFit } from "../components/AppIcon";
+import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { getHub } from "../engine/DataHub";
 import { Popover, WidgetCard } from "../components/ui";
 import { useI18n, type TranslationKey } from "../i18n";
@@ -104,11 +105,15 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   /** Key of the row waiting for its confirming second Enter. */
   const [armed, setArmed] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [iconCtx, setIconCtx] = useState<{ x: number; y: number } | null>(null);
+  const searchIconInput = useRef<HTMLInputElement | null>(null);
   const isPalette = !!palette;
   const compact = span === "1x1" || isPalette;
   /** 1x1: the flyout (with the input) is open. */
   const [expanded, setExpanded] = useState(isPalette);
   const settings = useSettings();
+  const customSearchIcon = settings?.searchIconImage ? convertFileSrc(settings.searchIconImage, "wgmedia") : null;
+  const customSearchFit = settings?.searchIconFit === "contain" ? "contain" : "cover";
   // The Lucent menu takes the Windows key when both are on.
   const winKey = settings?.winKeySearch === true && settings.winKeyMenu !== true;
 
@@ -326,10 +331,21 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
           fit={compact ? "icon" : undefined}
           onClick={() => (compact ? !preview && setExpanded((x) => !x) : input.current?.focus())}
         >
-          <div className={`flex w-full min-w-0 items-center gap-2 ${compact ? "justify-center" : ""}`}>
+          <div
+            className={`flex h-full w-full min-w-0 items-center gap-2 ${compact ? "justify-center" : ""}`}
+            onContextMenu={
+              compact && !preview
+                ? (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIconCtx({ x: e.clientX, y: e.clientY });
+                  }
+                : undefined
+            }
+          >
             <button
               data-testid="search-open"
-              className="lb-icon-btn h-6 w-6 shrink-0"
+              className={`lb-icon-btn shrink-0 overflow-hidden ${compact && customSearchIcon ? "h-[calc(var(--lb-height)-2*var(--lb-padding)-8px)] w-[calc(var(--lb-height)-2*var(--lb-padding)-8px)] rounded-[8px]" : "h-6 w-6"}`}
               onClick={(e) => {
                 e.stopPropagation();
                 if (compact) {
@@ -339,12 +355,71 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
               }}
               aria-label={t("search.open")}
             >
-              <Search size={15} className="lb-muted" />
+              {compact && customSearchIcon ? (
+                <img
+                  src={customSearchIcon}
+                  alt=""
+                  draggable={false}
+                  className={`h-full w-full ${customSearchFit === "cover" ? "object-cover" : "object-contain"}`}
+                />
+              ) : (
+                <Search size={15} className="lb-muted" />
+              )}
             </button>
             {!compact && field}
           </div>
         </WidgetCard>
       )}
+      {iconCtx && (
+        <ContextMenu
+          x={iconCtx.x}
+          y={iconCtx.y}
+          preferUp={getHub().position === "bottom"}
+          onClose={() => setIconCtx(null)}
+          items={[
+            {
+              id: "search-icon-pick",
+              label: t("apps.changeIcon"),
+              icon: ImagePlus,
+              onSelect: () => searchIconInput.current?.click(),
+            },
+            ...(customSearchIcon
+              ? ([
+                  {
+                    id: "search-icon-cover",
+                    label: t("frame.cover"),
+                    checked: customSearchFit === "cover",
+                    onSelect: () => void setSearchIconFit("cover").catch((e) => setError(errorMessage(e))),
+                  },
+                  {
+                    id: "search-icon-contain",
+                    label: t("frame.contain"),
+                    checked: customSearchFit === "contain",
+                    onSelect: () => void setSearchIconFit("contain").catch((e) => setError(errorMessage(e))),
+                  },
+                  {
+                    id: "search-icon-reset",
+                    label: t("apps.resetIcon"),
+                    icon: RotateCcw,
+                    separatorBefore: true,
+                    onSelect: () => void resetSearchIcon().catch((e) => setError(errorMessage(e))),
+                  },
+                ] satisfies MenuItem[])
+              : []),
+          ]}
+        />
+      )}
+      <input
+        ref={searchIconInput}
+        type="file"
+        accept={APP_ICON_ACCEPT}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void saveSearchIcon(file, t("apps.iconBadType")).catch((err) => setError(errorMessage(err)));
+        }}
+      />
       <Popover
         anchor={palette?.anchor ?? card}
         open={!preview && (compact ? expanded : open && !!q)}

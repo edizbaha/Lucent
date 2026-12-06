@@ -1033,4 +1033,9 @@ export const ar: Dictionary = {
   "apps.webUrlPlaceholder": "https://example.com",
   "apps.webNamePlaceholder": "اسم الموقع (اختياري)",
   "apps.webInvalidUrl": "أدخل رابط http(s) أو نطاقًا صالحًا.",
+  "settings.appIconRadius": "استدارة زوايا الأيقونات",
+  "settings.appIconRadiusHint": "تدوير زوايا أيقونات التطبيقات والمجموعات ومواقع الويب في الشريط",
+  "settings.searchIcon": "أيقونة البحث (1×1)",
+  "settings.searchIconHint": "صورة مخصصة تظهر عندما يكون مصغّر البحث بحجم 1×1",
+  "apps.renameApp": "إعادة تسمية التطبيق…",
 };

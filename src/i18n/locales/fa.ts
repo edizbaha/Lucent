@@ -1033,4 +1033,9 @@ export const fa: Dictionary = {
   "apps.webUrlPlaceholder": "https://example.com",
   "apps.webNamePlaceholder": "نام سایت (اختیاری)",
   "apps.webInvalidUrl": "یک نشانی http(s) یا دامنه معتبر وارد کنید.",
+  "settings.appIconRadius": "گردی گوشه‌های آیکون‌ها",
+  "settings.appIconRadiusHint": "گوشه‌های آیکون برنامه‌ها، گروه‌ها و وب‌سایت‌ها را در داک گرد می‌کند",
+  "settings.searchIcon": "آیکون جستجو (1×1)",
+  "settings.searchIconHint": "تصویر سفارشی هنگام قرار گرفتن ابزارک جستجو در اندازه 1×1",
+  "apps.renameApp": "تغییر نام برنامه…",
 };

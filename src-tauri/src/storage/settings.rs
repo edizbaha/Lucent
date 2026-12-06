@@ -239,6 +239,9 @@ pub const DEFAULT_FROST_LEVEL: f64 = 0.2;
 pub const DEFAULT_APP_ICON_SCALE: f64 = 1.0;
 pub const MIN_APP_ICON_SCALE: f64 = 0.6;
 pub const MAX_APP_ICON_SCALE: f64 = 1.5;
+/// Dock app icon corner radius bounds (logical px).
+pub const DEFAULT_APP_ICON_RADIUS: f64 = 8.0;
+pub const MAX_APP_ICON_RADIUS: f64 = 24.0;
 /// Default, min and max dwell duration before peeking the dock over a fullscreen app (ms).
 pub const DEFAULT_FULLSCREEN_DWELL_MS: u32 = 650;
 pub const MIN_FULLSCREEN_DWELL_MS: u32 = 100;
@@ -318,10 +321,18 @@ pub struct Settings {
     pub custom_app_icons: std::collections::HashMap<String, String>,
     /// Per-app custom icon fit mode: lowercased app id/path -> "cover" | "contain".
     pub custom_app_icon_fits: std::collections::HashMap<String, String>,
+    /// Per-app custom display names: lowercased app id/path -> user-entered label.
+    pub custom_app_names: std::collections::HashMap<String, String>,
     /// Draw a capsule frame (matching the Start / Search tile) behind each dock app icon.
     pub app_icon_frame: bool,
     /// Scale multiplier for dock app / group / web shortcut icons (0.6 .. 1.5).
     pub app_icon_scale: f64,
+    /// Corner radius (logical px) for dock app / group / web shortcut icons (0 .. 24).
+    pub app_icon_radius: f64,
+    /// Optional custom image (`storage::media`) shown inside the 1x1 Search widget.
+    pub search_icon_image: Option<String>,
+    /// How the 1x1 Search custom image fits: "cover" | "contain".
+    pub search_icon_fit: String,
     /// Dock app icons in this order (app ids); apps not listed follow in their usual order.
     pub app_order: Vec<String>,
     /// User-defined dock app groups (folder popovers launching multiple apps).
@@ -420,8 +431,12 @@ impl Default for Settings {
             web_shortcuts: Vec::new(),
             custom_app_icons: std::collections::HashMap::new(),
             custom_app_icon_fits: std::collections::HashMap::new(),
+            custom_app_names: std::collections::HashMap::new(),
             app_icon_frame: false,
             app_icon_scale: DEFAULT_APP_ICON_SCALE,
+            app_icon_radius: DEFAULT_APP_ICON_RADIUS,
+            search_icon_image: None,
+            search_icon_fit: "cover".into(),
             apps_max: 0,
             app_volume_step: 5,
             win_key_search: false,
@@ -529,6 +544,7 @@ impl Settings {
         }
         settings.glass_frost_level = if settings.glass_frost_level.is_finite() { settings.glass_frost_level.clamp(0.0, 1.0) } else { DEFAULT_FROST_LEVEL };
         settings.app_icon_scale = if settings.app_icon_scale.is_finite() { settings.app_icon_scale.clamp(MIN_APP_ICON_SCALE, MAX_APP_ICON_SCALE) } else { DEFAULT_APP_ICON_SCALE };
+        settings.app_icon_radius = if settings.app_icon_radius.is_finite() { settings.app_icon_radius.clamp(0.0, MAX_APP_ICON_RADIUS) } else { DEFAULT_APP_ICON_RADIUS };
         settings.fullscreen_dwell_ms = settings.fullscreen_dwell_ms.clamp(MIN_FULLSCREEN_DWELL_MS, MAX_FULLSCREEN_DWELL_MS);
         settings.dock_radius = if settings.dock_radius.is_finite() { settings.dock_radius.clamp(8.0, 34.0) } else { 22.0 };
         settings.glass_refraction = if settings.glass_refraction.is_finite() { settings.glass_refraction.clamp(0.5, 2.0) } else { 1.0 };
@@ -558,6 +574,19 @@ impl Settings {
                 (!key.is_empty() && matches!(v.as_str(), "cover" | "contain")).then_some((key, v))
             })
             .collect();
+        settings.custom_app_names = settings
+            .custom_app_names
+            .into_iter()
+            .filter_map(|(k, v)| {
+                let key = k.trim().to_ascii_lowercase();
+                let val: String = v.trim().chars().take(120).collect();
+                (!key.is_empty() && !val.is_empty()).then_some((key, val))
+            })
+            .collect();
+        settings.search_icon_image.take_if(|name| !crate::storage::media::valid_name(name));
+        if settings.search_icon_fit != "contain" {
+            settings.search_icon_fit = "cover".into();
+        }
         let mut seen_groups = std::collections::HashSet::new();
         settings.app_groups = settings
             .app_groups
@@ -692,9 +721,14 @@ mod tests {
         let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":10,"appIconFrame":true}"#);
         assert_eq!(s.fullscreen_dwell_ms, 100);
         assert!(s.app_icon_frame);
-        let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":9999,"appIconScale":3.2,"webShortcuts":[{"id":"w1","name":"YouTube","url":"HTTPS://youtube.com","iconImage":"frame-1.png","iconFit":"cover"},{"id":"w2","name":"Bad","url":"javascript:alert(1)"},{"id":"","name":"Empty","url":"https://a.com"}]}"#);
+        let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":9999,"appIconScale":3.2,"appIconRadius":99,"searchIconImage":"..\\bad.png","searchIconFit":"stretch","customAppNames":{"C:\\Apps\\Code.exe":"  My IDE ","bad":"   "},"webShortcuts":[{"id":"w1","name":"YouTube","url":"HTTPS://youtube.com","iconImage":"frame-1.png","iconFit":"cover"},{"id":"w2","name":"Bad","url":"javascript:alert(1)"},{"id":"","name":"Empty","url":"https://a.com"}]}"#);
         assert_eq!(s.fullscreen_dwell_ms, 2000);
         assert_eq!(s.app_icon_scale, 1.5);
+        assert_eq!(s.app_icon_radius, 24.0);
+        assert_eq!(s.search_icon_image, None);
+        assert_eq!(s.search_icon_fit, "cover");
+        assert_eq!(s.custom_app_names.get("c:\\apps\\code.exe").map(String::as_str), Some("My IDE"));
+        assert!(!s.custom_app_names.contains_key("bad"));
         assert_eq!(s.web_shortcuts.len(), 1);
         assert_eq!(s.web_shortcuts[0].url, "https://youtube.com");
         assert_eq!(s.web_shortcuts[0].icon_image.as_deref(), Some("frame-1.png"));

@@ -22,6 +22,7 @@ import {
   Minus,
   Monitor,
   Palette,
+  Pencil,
   Plug,
   Plus,
   Power,
@@ -39,11 +40,12 @@ import {
   Globe,
   type LucideIcon,
 } from "lucide-react";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { availableMonitors, primaryMonitor } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BrandGlyph } from "./ui";
-import { APP_ICON_ACCEPT, AppIcon, resetCustomAppIcon, resetWebShortcutIcon, saveCustomAppIcon, saveWebShortcutIcon, setCustomAppIconFit, uploadMediaFile, WebSiteIcon } from "./AppIcon";
+import { APP_ICON_ACCEPT, AppIcon, resetCustomAppIcon, resetCustomAppName, resetSearchIcon, resetWebShortcutIcon, saveCustomAppIcon, saveCustomAppName, saveSearchIcon, saveWebShortcutIcon, setCustomAppIconFit, setSearchIconFit, uploadMediaFile, WebSiteIcon } from "./AppIcon";
 import { AppGroupIcon } from "./AppGroupButton";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
@@ -54,12 +56,12 @@ import { smartFilter } from "../lib/smartSearch";
 import { CATEGORIES, WIDGETS, categoryLabel, getWidget, newInstance, sanitizeLayout, searchWidgets, widgetDescription, widgetName } from "../widgets/WidgetRegistry";
 import { STARTER_RECIPES, applyRecipeSettings, parseRecipe, recipeFrom, type Recipe } from "../lib/recipes";
 import { AI_PROVIDERS, useHub } from "../engine/DataHub";
-import { appIconUrl, DEFAULT_FROST_LEVEL, GLASS_STYLE_ORDER, GLASS_STYLES, GLASS_TINT_ORDER, GLASS_TINTS, MAX_APP_ICON_SCALE, MIN_APP_ICON_SCALE, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, activeGlassStyle } from "../engine/ThemeEngine";
+import { appIconUrl, DEFAULT_APP_ICON_RADIUS, DEFAULT_FROST_LEVEL, GLASS_STYLE_ORDER, GLASS_STYLES, GLASS_TINT_ORDER, GLASS_TINTS, MAX_APP_ICON_RADIUS, MAX_APP_ICON_SCALE, MIN_APP_ICON_SCALE, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, activeGlassStyle } from "../engine/ThemeEngine";
 import { patchSettings, useSettings } from "../lib/hooks";
 import { clamp, formatPercent } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useAmbientColors } from "../lib/useAmbient";
-import { APP_VOLUME_STEPS, appIconCandidates, defaultSiteName, findCustomAppIcon, findCustomAppIconFit, moveId, newAppGroupId, newWebShortcutId, normalizeWebUrl, orderApps } from "../lib/dockApps";
+import { APP_VOLUME_STEPS, appIconCandidates, defaultSiteName, findCustomAppIcon, findCustomAppIconFit, moveId, newAppGroupId, newWebShortcutId, normalizeWebUrl, orderApps, resolveAppName } from "../lib/dockApps";
 import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
 import type { AccountStatus, AppEntry, AppGroup, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode, WebShortcut } from "../types/lucent";
@@ -132,6 +134,8 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "widgets", label: "settings.appsScope", hint: "settings.appsScopeHint" },
   { tab: "widgets", label: "settings.appIconFrame", hint: "settings.appIconFrameHint" },
   { tab: "widgets", label: "settings.appIconScale", hint: "settings.appIconScaleHint" },
+  { tab: "widgets", label: "settings.appIconRadius", hint: "settings.appIconRadiusHint" },
+  { tab: "widgets", label: "settings.searchIcon", hint: "settings.searchIconHint" },
   { tab: "widgets", label: "settings.appsMax", hint: "settings.appsMaxHint" },
   { tab: "widgets", label: "settings.appVolumeStep", hint: "settings.appVolumeStepHint" },
   { tab: "widgets", label: "settings.appOrder", hint: "settings.appOrderHint" },
@@ -816,6 +820,8 @@ function AppOrderSection({ s }: { s: Settings }) {
   const [webUrl, setWebUrl] = useState("");
   const [webName, setWebName] = useState("");
   const [webFile, setWebFile] = useState<File | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
   useEffect(() => {
     let alive = true;
     const load = () => void ipc.listApps().then((a) => alive && setApps(a)).catch(() => undefined);
@@ -1048,11 +1054,67 @@ function AppOrderSection({ s }: { s: Settings }) {
           const candidates = appIconCandidates(a);
           const hasCustom = findCustomAppIcon(s.customAppIcons, candidates) !== null;
           const fit = findCustomAppIconFit(s.customAppIconFits, candidates);
+          const displayName = resolveAppName(a, s.customAppNames, a.name);
+          const hasCustomName = displayName !== a.name;
+          const isRenaming = renamingId === a.id;
           return (
             <li key={a.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1" style={{ opacity: max > 0 && i >= max ? 0.45 : 1 }}>
               <span className="w-5 shrink-0 text-end text-[11px] tabular-nums lb-muted">{i + 1}</span>
               <AppIcon iconKey={a.iconKey} overrideKeys={candidates} size={20} />
-              <span className="min-w-0 flex-1 truncate text-[12.5px]">{a.name}</span>
+              {isRenaming ? (
+                <form
+                  className="flex min-w-0 flex-1 items-center gap-1.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setRenamingId(null);
+                    void saveCustomAppName(a, renameDraft).catch((err) => setIconErr(errorMessage(err)));
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={renameDraft}
+                    onChange={(e) => setRenameDraft(e.target.value)}
+                    placeholder={a.name}
+                    onKeyDown={(e) => e.key === "Escape" && setRenamingId(null)}
+                    className="min-w-0 flex-1 rounded-lg border-none px-2 py-1 text-[12px] outline-none"
+                    style={{ background: "rgba(0,0,0,0.22)" }}
+                  />
+                  <button type="submit" className="lgs-primary lb-focus shrink-0 rounded-full border-none px-2.5 py-0.5 text-[11px] font-semibold">
+                    {t("common.done")}
+                  </button>
+                  <button type="button" className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2 py-0.5 text-[11px]" onClick={() => setRenamingId(null)}>
+                    {t("common.close")}
+                  </button>
+                </form>
+              ) : (
+                <span className="min-w-0 flex-1 truncate text-[12.5px]">
+                  {displayName}
+                  {hasCustomName && <span className="ms-1.5 text-[11px] lb-muted">({a.name})</span>}
+                </span>
+              )}
+              {!isRenaming && hasCustomName && (
+                <button
+                  className={arrow}
+                  aria-label={t("common.reset")}
+                  title={t("common.reset")}
+                  onClick={() => void resetCustomAppName(a).catch((err) => setIconErr(errorMessage(err)))}
+                >
+                  <RotateCcw size={13} strokeWidth={2.2} />
+                </button>
+              )}
+              {!isRenaming && (
+                <button
+                  className={arrow}
+                  aria-label={t("apps.renameApp")}
+                  title={t("apps.renameApp")}
+                  onClick={() => {
+                    setRenamingId(a.id);
+                    setRenameDraft(displayName);
+                  }}
+                >
+                  <Pencil size={13} strokeWidth={2.2} />
+                </button>
+              )}
               {hasCustom && (
                 <>
                   <button
@@ -1121,6 +1183,9 @@ function WidgetsTab({ s }: { s: Settings }) {
   const p = s.providers;
   const [weatherSearch, setWeatherSearch] = useState(false);
   const [prayerSearch, setPrayerSearch] = useState(false);
+  const [searchIconErr, setSearchIconErr] = useState<string | null>(null);
+  const searchIconFileRef = useRef<HTMLInputElement | null>(null);
+  const searchIconFit = s.searchIconFit === "contain" ? "contain" : "cover";
   const num = (v: string, fallback: number) => (Number.isFinite(Number(v)) && v.trim() !== "" ? Number(v) : fallback);
   const prayerPlace = s.prayer.source === "mawaqit" ? s.prayer.mosqueName || s.prayer.mosqueSlug : s.prayer.city;
   const methodLabel = PRAYER_METHODS.find((m) => m.id === s.prayer.method)?.label ?? String(s.prayer.method);
@@ -1163,6 +1228,86 @@ function WidgetsTab({ s }: { s: Settings }) {
             <span className="w-11 text-end text-[12px] font-semibold tabular-nums">
               {formatPercent(Math.round((s.appIconScale ?? 1) * 100))}
             </span>
+          </div>
+        </Row>
+        <Row label={t("settings.appIconRadius")} hint={t("settings.appIconRadiusHint")}>
+          <div className="flex items-center gap-2">
+            {(s.appIconRadius ?? DEFAULT_APP_ICON_RADIUS) !== DEFAULT_APP_ICON_RADIUS && (
+              <button
+                className="lgs-btn lb-focus flex h-6 w-6 items-center justify-center rounded-full border-none"
+                aria-label={t("common.reset")}
+                title={t("common.reset")}
+                onClick={() => update((x) => ({ ...x, appIconRadius: DEFAULT_APP_ICON_RADIUS }))}
+              >
+                <RotateCcw size={12} strokeWidth={2.3} />
+              </button>
+            )}
+            <input
+              type="range"
+              min={0}
+              max={MAX_APP_ICON_RADIUS}
+              step={1}
+              value={s.appIconRadius ?? DEFAULT_APP_ICON_RADIUS}
+              aria-label={t("settings.appIconRadius")}
+              onChange={(e) => update((x) => ({ ...x, appIconRadius: Number(e.target.value) }))}
+              className="w-28 accent-[var(--set-accent)]"
+            />
+            <span className="w-11 text-end text-[12px] font-semibold tabular-nums">
+              {Math.round(s.appIconRadius ?? DEFAULT_APP_ICON_RADIUS)} px
+            </span>
+          </div>
+        </Row>
+        <Row label={t("settings.searchIcon")} hint={searchIconErr ?? t("settings.searchIconHint")}>
+          <div className="flex items-center gap-2">
+            {s.searchIconImage ? (
+              <img
+                src={convertFileSrc(s.searchIconImage, "wgmedia")}
+                alt=""
+                className={`h-7 w-7 rounded-[7px] ${searchIconFit === "cover" ? "object-cover" : "object-contain"}`}
+              />
+            ) : (
+              <span className="flex h-7 w-7 items-center justify-center rounded-[7px]" style={{ background: "rgba(255,255,255,0.08)" }}>
+                <Search size={14} className="lb-muted" />
+              </span>
+            )}
+            {s.searchIconImage && (
+              <>
+                <button
+                  className="lgs-btn lb-focus rounded-full border-none px-2.5 py-1 text-[11px] font-medium"
+                  onClick={() => void setSearchIconFit(searchIconFit === "cover" ? "contain" : "cover").catch((e) => setSearchIconErr(errorMessage(e)))}
+                >
+                  {searchIconFit === "cover" ? t("frame.cover") : t("frame.contain")}
+                </button>
+                <button
+                  className="lgs-btn lb-focus flex h-7 w-7 items-center justify-center rounded-full border-none"
+                  aria-label={t("apps.resetIcon")}
+                  title={t("apps.resetIcon")}
+                  onClick={() => void resetSearchIcon().catch((e) => setSearchIconErr(errorMessage(e)))}
+                >
+                  <RotateCcw size={13} strokeWidth={2.2} />
+                </button>
+              </>
+            )}
+            <button
+              className="lgs-btn lb-focus flex items-center gap-1 rounded-full border-none px-2.5 py-1 text-[11.5px] font-medium"
+              onClick={() => {
+                setSearchIconErr(null);
+                searchIconFileRef.current?.click();
+              }}
+            >
+              <ImagePlus size={12} /> {t("apps.changeIcon")}
+            </button>
+            <input
+              ref={searchIconFileRef}
+              type="file"
+              accept={APP_ICON_ACCEPT}
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void saveSearchIcon(file, t("apps.iconBadType")).catch((err) => setSearchIconErr(errorMessage(err)));
+              }}
+            />
           </div>
         </Row>
         <Row label={t("settings.appsScope")} hint={t("settings.appsScopeHint")}>

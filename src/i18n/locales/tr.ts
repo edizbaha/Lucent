@@ -1033,4 +1033,9 @@ export const tr: Dictionary = {
   "apps.webUrlPlaceholder": "https://ornek.com",
   "apps.webNamePlaceholder": "Site adı (isteğe bağlı)",
   "apps.webInvalidUrl": "Geçerli bir http(s) bağlantısı veya alan adı girin.",
+  "settings.appIconRadius": "Uygulama köşe yuvarlaklığı",
+  "settings.appIconRadiusHint": "Dock'taki uygulama, grup ve web sitesi simgelerinin köşe yuvarlaklığını ayarlar",
+  "settings.searchIcon": "Ara simgesi (1×1)",
+  "settings.searchIconHint": "Ara widget'ı 1×1 boyutundayken gösterilecek özel simge",
+  "apps.renameApp": "Adını değiştir…",
 };

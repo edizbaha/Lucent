@@ -363,16 +363,24 @@ export function spanWidth(span: "1x1" | "2x1" | "3x1", size: SizeTokens): number
 
 export const MIN_APP_ICON_SCALE = 0.6;
 export const MAX_APP_ICON_SCALE = 1.5;
+export const DEFAULT_APP_ICON_RADIUS = 8;
+export const MAX_APP_ICON_RADIUS = 24;
 
 export function clampAppIconScale(scale?: number | null): number {
   if (typeof scale !== "number" || !Number.isFinite(scale)) return 1;
   return Math.min(MAX_APP_ICON_SCALE, Math.max(MIN_APP_ICON_SCALE, scale));
 }
 
-export function applyTheme(themeId: ThemeId, sizeId: SizePreset, accent: string, glassTint?: GlassTint, appIconScale?: number): void {
+export function clampAppIconRadius(radius?: number | null): number {
+  if (typeof radius !== "number" || !Number.isFinite(radius)) return DEFAULT_APP_ICON_RADIUS;
+  return Math.round(Math.min(MAX_APP_ICON_RADIUS, Math.max(0, radius)));
+}
+
+export function applyTheme(themeId: ThemeId, sizeId: SizePreset, accent: string, glassTint?: GlassTint, appIconScale?: number, appIconRadius?: number): void {
   const theme = THEMES[themeId] ?? THEMES["liquid-glass"];
   const size = SIZES[sizeId] ?? SIZES.medium;
   const iconPx = Math.round(size.icon * clampAppIconScale(appIconScale));
+  const appRadiusPx = clampAppIconRadius(appIconRadius);
   const root = document.documentElement;
   const tintPalette = theme.usesGlassShader && glassTint && glassTint !== "clear" ? GLASS_TINTS[glassTint] : undefined;
   const menu = tintPalette?.length
@@ -404,6 +412,7 @@ export function applyTheme(themeId: ThemeId, sizeId: SizePreset, accent: string,
     "--lb-radius": `${size.radius}px`,
     "--lb-card-radius": `${size.cardRadius}px`,
     "--lb-icon": `${iconPx}px`,
+    "--lb-app-radius": `${appRadiusPx}px`,
     "--lb-font": `${size.font}px`,
     "--lb-small": `${size.small}px`,
     "--lb-large": `${size.large}px`,

@@ -1033,4 +1033,9 @@ export const ru: Dictionary = {
   "apps.webUrlPlaceholder": "https://example.com",
   "apps.webNamePlaceholder": "Название сайта (необязательно)",
   "apps.webInvalidUrl": "Введите корректную ссылку http(s) или домен.",
+  "settings.appIconRadius": "Скругление углов значков",
+  "settings.appIconRadiusHint": "Скругляет углы значков приложений, групп и сайтов в доке",
+  "settings.searchIcon": "Значок поиска (1×1)",
+  "settings.searchIconHint": "Своё изображение, когда виджет поиска имеет размер 1×1",
+  "apps.renameApp": "Переименовать приложение…",
 };

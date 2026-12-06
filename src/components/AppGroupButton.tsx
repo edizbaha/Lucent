@@ -50,14 +50,15 @@ function matchRunningApp(item: AppGroupItem, runningApps: AppEntry[]): AppEntry 
 }
 
 export function AppGroupIcon({ group, size = "var(--lb-icon)" }: { group: AppGroup; size?: number | string }) {
+  const radius = typeof size === "number" ? Math.min(8, Math.round(size * 0.27)) : "var(--lb-app-radius)";
   if (group.iconImage) {
     return (
       <img
         src={convertFileSrc(group.iconImage, "wgmedia")}
         alt=""
         draggable={false}
-        className={`rounded-[7px] ${group.iconFit === "cover" ? "object-cover" : "object-contain"}`}
-        style={{ width: size, height: size }}
+        className={group.iconFit === "cover" ? "object-cover" : "object-contain"}
+        style={{ width: size, height: size, borderRadius: radius }}
       />
     );
   }
@@ -65,10 +66,11 @@ export function AppGroupIcon({ group, size = "var(--lb-icon)" }: { group: AppGro
   const folderPx = typeof size === "number" ? Math.round(size * 0.56) : undefined;
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-[8px] p-[3px]"
+      className="flex shrink-0 items-center justify-center overflow-hidden p-[3px]"
       style={{
         width: size,
         height: size,
+        borderRadius: radius,
         background: "var(--lb-card)",
         border: "1px solid var(--lb-track)",
         boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.12)",

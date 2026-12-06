@@ -90,6 +90,49 @@ export async function resetWebShortcutIcon(siteId: string): Promise<void> {
   void ipc.mediaFrameDelete(old).catch(() => undefined);
 }
 
+/** Save a custom display name for `app` (empty resets back to the default system name). */
+export async function saveCustomAppName(app: AppIdentity, name: string): Promise<void> {
+  const key = customAppIconKey(app);
+  if (!key) return;
+  const trimmed = name.trim().slice(0, 120);
+  const candidates = new Set(appIconCandidates(app));
+  await patchSettings((s) => {
+    const next: Record<string, string> = {};
+    for (const [k, v] of Object.entries(s.customAppNames ?? {})) {
+      const norm = k.trim().toLowerCase();
+      if (norm && v && !candidates.has(norm)) next[norm] = v;
+    }
+    if (trimmed) next[key] = trimmed;
+    return { ...s, customAppNames: next };
+  });
+}
+
+/** Remove any custom display name override for `app`. */
+export async function resetCustomAppName(app: AppIdentity): Promise<void> {
+  return saveCustomAppName(app, "");
+}
+
+/** Save a user-chosen image as the 1x1 Search widget's custom icon. */
+export async function saveSearchIcon(file: File, badTypeMessage: string): Promise<string> {
+  const old = getHub().settings?.searchIconImage ?? null;
+  const name = await uploadMediaFile(file, badTypeMessage, old);
+  await patchSettings((s) => ({ ...s, searchIconImage: name }));
+  return name;
+}
+
+/** Set the fit mode ("cover" | "contain") for the 1x1 Search widget custom icon. */
+export async function setSearchIconFit(fit: "cover" | "contain"): Promise<void> {
+  await patchSettings((s) => ({ ...s, searchIconFit: fit }));
+}
+
+/** Remove the 1x1 Search widget custom icon back to the default magnifying glass. */
+export async function resetSearchIcon(): Promise<void> {
+  const old = getHub().settings?.searchIconImage;
+  if (!old) return;
+  await patchSettings((s) => ({ ...s, searchIconImage: null }));
+  void ipc.mediaFrameDelete(old).catch(() => undefined);
+}
+
 /** Persist the custom icon fit mode ("cover" | "contain") for `app`. */
 export async function setCustomAppIconFit(app: AppIdentity, fit: "cover" | "contain"): Promise<void> {
   const key = customAppIconKey(app);
@@ -200,8 +243,8 @@ export function WebSiteIcon({
         src={customSrc}
         alt=""
         draggable={false}
-        className={`shrink-0 rounded-[7px] ${iconFit === "cover" ? "object-cover" : "object-contain"} ${className}`}
-        style={{ width: size, height: size }}
+        className={`shrink-0 ${iconFit === "cover" ? "object-cover" : "object-contain"} ${className}`}
+        style={{ width: size, height: size, borderRadius: typeof size === "number" ? Math.min(7, Math.round(size * 0.25)) : "var(--lb-app-radius)" }}
       />
     );
   }
@@ -212,8 +255,8 @@ export function WebSiteIcon({
         alt=""
         draggable={false}
         onError={() => setFaviconFailed(true)}
-        className={`shrink-0 rounded-[6px] object-contain ${className}`}
-        style={{ width: size, height: size }}
+        className={`shrink-0 object-contain ${className}`}
+        style={{ width: size, height: size, borderRadius: typeof size === "number" ? Math.min(6, Math.round(size * 0.22)) : "var(--lb-app-radius)" }}
       />
     );
   }
