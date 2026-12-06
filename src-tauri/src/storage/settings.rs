@@ -195,8 +195,50 @@ impl Default for AppGroup {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct WebShortcut {
+    pub id: String,
+    pub name: String,
+    pub url: String,
+    pub icon_image: Option<String>,
+    pub icon_fit: String,
+}
+impl Default for WebShortcut {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            name: "Website".into(),
+            url: String::new(),
+            icon_image: None,
+            icon_fit: "contain".into(),
+        }
+    }
+}
+
+pub fn valid_web_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.chars().any(char::is_whitespace) {
+        return None;
+    }
+    let rest = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .or_else(|| trimmed.get(..8).filter(|s| s.eq_ignore_ascii_case("https://")).map(|_| &trimmed[8..]))
+        .or_else(|| trimmed.get(..7).filter(|s| s.eq_ignore_ascii_case("http://")).map(|_| &trimmed[7..]))?;
+    if rest.is_empty() || rest.starts_with('/') || rest.starts_with('?') || rest.starts_with('#') {
+        return None;
+    }
+    let scheme = if trimmed.get(..8).is_some_and(|s| s.eq_ignore_ascii_case("https://")) { "https://" } else { "http://" };
+    Some(format!("{scheme}{rest}"))
+}
+
 /// Default « Clair ↔ Givré » level: clear enough for the desktop to read through the glass.
 pub const DEFAULT_FROST_LEVEL: f64 = 0.2;
+/// Dock app icon scale multiplier bounds (Settings › Widgets / Dock).
+pub const DEFAULT_APP_ICON_SCALE: f64 = 1.0;
+pub const MIN_APP_ICON_SCALE: f64 = 0.6;
+pub const MAX_APP_ICON_SCALE: f64 = 1.5;
 /// Default, min and max dwell duration before peeking the dock over a fullscreen app (ms).
 pub const DEFAULT_FULLSCREEN_DWELL_MS: u32 = 650;
 pub const MIN_FULLSCREEN_DWELL_MS: u32 = 100;
@@ -278,10 +320,14 @@ pub struct Settings {
     pub custom_app_icon_fits: std::collections::HashMap<String, String>,
     /// Draw a capsule frame (matching the Start / Search tile) behind each dock app icon.
     pub app_icon_frame: bool,
+    /// Scale multiplier for dock app / group / web shortcut icons (0.6 .. 1.5).
+    pub app_icon_scale: f64,
     /// Dock app icons in this order (app ids); apps not listed follow in their usual order.
     pub app_order: Vec<String>,
     /// User-defined dock app groups (folder popovers launching multiple apps).
     pub app_groups: Vec<AppGroup>,
+    /// User-defined dock website shortcuts opened in the default browser.
+    pub web_shortcuts: Vec<WebShortcut>,
     /// How many app icons the dock shows (0 = all).
     pub apps_max: u32,
     /// Percent per wheel notch over a dock app icon (that app's mixer volume): 1, 2 or 5.
@@ -371,9 +417,11 @@ impl Default for Settings {
             apps_scope: "all".into(),
             app_order: Vec::new(),
             app_groups: Vec::new(),
+            web_shortcuts: Vec::new(),
             custom_app_icons: std::collections::HashMap::new(),
             custom_app_icon_fits: std::collections::HashMap::new(),
             app_icon_frame: false,
+            app_icon_scale: DEFAULT_APP_ICON_SCALE,
             apps_max: 0,
             app_volume_step: 5,
             win_key_search: false,
@@ -480,6 +528,7 @@ impl Settings {
             settings.taskbar_mode = "completely_hidden".into();
         }
         settings.glass_frost_level = if settings.glass_frost_level.is_finite() { settings.glass_frost_level.clamp(0.0, 1.0) } else { DEFAULT_FROST_LEVEL };
+        settings.app_icon_scale = if settings.app_icon_scale.is_finite() { settings.app_icon_scale.clamp(MIN_APP_ICON_SCALE, MAX_APP_ICON_SCALE) } else { DEFAULT_APP_ICON_SCALE };
         settings.fullscreen_dwell_ms = settings.fullscreen_dwell_ms.clamp(MIN_FULLSCREEN_DWELL_MS, MAX_FULLSCREEN_DWELL_MS);
         settings.dock_radius = if settings.dock_radius.is_finite() { settings.dock_radius.clamp(8.0, 34.0) } else { 22.0 };
         settings.glass_refraction = if settings.glass_refraction.is_finite() { settings.glass_refraction.clamp(0.5, 2.0) } else { 1.0 };
@@ -545,6 +594,27 @@ impl Settings {
                     })
                     .collect();
                 Some(g)
+            })
+            .collect();
+        let mut seen_sites = std::collections::HashSet::new();
+        settings.web_shortcuts = settings
+            .web_shortcuts
+            .into_iter()
+            .filter_map(|mut w| {
+                let id = w.id.trim().to_string();
+                let url = valid_web_url(&w.url)?;
+                if id.is_empty() || !seen_sites.insert(id.to_ascii_lowercase()) {
+                    return None;
+                }
+                w.id = id;
+                w.url = url;
+                let name = w.name.trim();
+                w.name = if name.is_empty() { "Website".into() } else { name.to_string() };
+                w.icon_image.take_if(|img| !crate::storage::media::valid_name(img));
+                if w.icon_fit != "cover" {
+                    w.icon_fit = "contain".into();
+                }
+                Some(w)
             })
             .collect();
         if settings.start_button_fit != "contain" {
@@ -622,8 +692,13 @@ mod tests {
         let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":10,"appIconFrame":true}"#);
         assert_eq!(s.fullscreen_dwell_ms, 100);
         assert!(s.app_icon_frame);
-        let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":9999}"#);
+        let (s, _) = Settings::parse(r#"{"schema":8,"fullscreenDwellMs":9999,"appIconScale":3.2,"webShortcuts":[{"id":"w1","name":"YouTube","url":"HTTPS://youtube.com","iconImage":"frame-1.png","iconFit":"cover"},{"id":"w2","name":"Bad","url":"javascript:alert(1)"},{"id":"","name":"Empty","url":"https://a.com"}]}"#);
         assert_eq!(s.fullscreen_dwell_ms, 2000);
+        assert_eq!(s.app_icon_scale, 1.5);
+        assert_eq!(s.web_shortcuts.len(), 1);
+        assert_eq!(s.web_shortcuts[0].url, "https://youtube.com");
+        assert_eq!(s.web_shortcuts[0].icon_image.as_deref(), Some("frame-1.png"));
+        assert_eq!(s.web_shortcuts[0].icon_fit, "cover");
         let d = Settings::default();
         assert_eq!((d.start_button_image_path, d.start_button_width, d.start_button_fit.as_str()), (None, 1.0, "cover"));
     }

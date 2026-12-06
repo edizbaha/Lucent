@@ -1024,4 +1024,13 @@ export const zh: Dictionary = {
   "apps.groupDelete": "删除应用组",
   "apps.groupEmpty": "此应用组还没有应用。添加多个应用即可从这里启动。",
   "apps.groupSearch": "搜索要添加的应用…",
+  "settings.appIconScale": "Dock 图标大小",
+  "settings.appIconScaleHint": "调整 Dock 上应用、应用组和网站图标的大小",
+  "apps.addWeb": "添加网站…",
+  "apps.webOpen": "在浏览器中打开",
+  "apps.webEdit": "编辑网站…",
+  "apps.webDelete": "移除网站",
+  "apps.webUrlPlaceholder": "https://example.com",
+  "apps.webNamePlaceholder": "网站名称（可选）",
+  "apps.webInvalidUrl": "请输入有效的 http(s) 链接或域名。",
 };

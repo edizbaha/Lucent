@@ -1037,4 +1037,13 @@ export const nl: Dictionary = {
   "apps.groupDelete": "Groep verwijderen",
   "apps.groupEmpty": "Deze groep heeft nog geen apps. Voeg meerdere apps toe om ze hier te starten.",
   "apps.groupSearch": "Apps zoeken om toe te voegen…",
+  "settings.appIconScale": "Grootte van dock-pictogrammen",
+  "settings.appIconScaleHint": "Schaalt pictogrammen van apps, groepen en websites op het dock",
+  "apps.addWeb": "Website toevoegen…",
+  "apps.webOpen": "Openen in browser",
+  "apps.webEdit": "Website bewerken…",
+  "apps.webDelete": "Website verwijderen",
+  "apps.webUrlPlaceholder": "https://voorbeeld.nl",
+  "apps.webNamePlaceholder": "Sitenaam (optioneel)",
+  "apps.webInvalidUrl": "Voer een geldige http(s)-URL of domein in.",
 };

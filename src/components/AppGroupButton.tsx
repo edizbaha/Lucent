@@ -2,15 +2,15 @@
 // folder popover on click to launch any app inside, and lets the user search/add/remove/rename.
 
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { Check, Folder, FolderOpen, ImagePlus, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { Check, Folder, FolderOpen, Globe, ImagePlus, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { AppIcon, resetGroupIcon } from "./AppIcon";
+import { APP_ICON_ACCEPT, AppIcon, resetGroupIcon, saveCustomAppIcon } from "./AppIcon";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { Popover } from "./ui";
 import { getHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
-import { addItemToGroup, removeItemFromGroup } from "../lib/dockApps";
-import { patchSettings, usePreview } from "../lib/hooks";
+import { addItemToGroup, defaultSiteName, isWebUrl, normalizeWebUrl, removeItemFromGroup } from "../lib/dockApps";
+import { patchSettings, usePreview, useSettings } from "../lib/hooks";
 import { errorMessage, ipc } from "../lib/ipc";
 import type { AppEntry, AppGroup, AppGroupItem, AppHit } from "../types/lucent";
 
@@ -49,7 +49,7 @@ function matchRunningApp(item: AppGroupItem, runningApps: AppEntry[]): AppEntry 
   });
 }
 
-export function AppGroupIcon({ group, size }: { group: AppGroup; size: number }) {
+export function AppGroupIcon({ group, size = "var(--lb-icon)" }: { group: AppGroup; size?: number | string }) {
   if (group.iconImage) {
     return (
       <img
@@ -62,7 +62,7 @@ export function AppGroupIcon({ group, size }: { group: AppGroup; size: number })
     );
   }
   const thumbs = group.apps.slice(0, 4);
-  const mini = Math.max(8, Math.floor((size - 8) / 2));
+  const folderPx = typeof size === "number" ? Math.round(size * 0.56) : undefined;
   return (
     <span
       className="flex shrink-0 items-center justify-center rounded-[8px] p-[3px]"
@@ -75,16 +75,17 @@ export function AppGroupIcon({ group, size }: { group: AppGroup; size: number })
       }}
     >
       {thumbs.length === 0 ? (
-        <Folder size={Math.round(size * 0.56)} className="lb-muted" />
+        <Folder size={folderPx} className="lb-muted" style={folderPx ? undefined : { width: "56%", height: "56%" }} />
       ) : (
-        <span className="grid grid-cols-2 grid-rows-2 place-items-center gap-[2px]">
+        <span className="grid h-full w-full grid-cols-2 grid-rows-2 place-items-center gap-[2px]">
           {thumbs.map((item) => (
-            <AppIcon
-              key={item.launchPath}
-              iconKey={item.iconKey}
-              overrideKeys={[item.launchPath, item.exePath]}
-              size={mini}
-            />
+            <span key={item.launchPath} className="flex h-full w-full min-h-0 min-w-0 items-center justify-center">
+              <AppIcon
+                iconKey={item.iconKey}
+                overrideKeys={[item.launchPath, item.exePath]}
+                size="100%"
+              />
+            </span>
           ))}
         </span>
       )}
@@ -106,9 +107,16 @@ export function AppGroupButton(props: {
   const { group, runningApps, framed, onError, onPickGroupIcon, drag, dragStyle, autoOpen, onAutoOpened } = props;
   const { t } = useI18n();
   const preview = usePreview();
+  const settings = useSettings();
   const ref = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [addingWeb, setAddingWeb] = useState(false);
+  const [webUrl, setWebUrl] = useState("");
+  const [webName, setWebName] = useState("");
+  const [webFile, setWebFile] = useState<File | null>(null);
+  const [webErr, setWebErr] = useState<string | null>(null);
+  const webIconRef = useRef<HTMLInputElement | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [draftName, setDraftName] = useState(group.name);
   const [query, setQuery] = useState("");
@@ -162,12 +170,38 @@ export function AppGroupButton(props: {
 
   const launchItem = (item: AppGroupItem) => {
     setOpen(false);
+    if (isWebUrl(item.launchPath)) {
+      void ipc.openTarget(item.launchPath).catch((e) => onError(errorMessage(e)));
+      return;
+    }
     const live = matchRunningApp(item, runningApps);
     if (live && live.windows.length === 1) {
       void ipc.activateWindow(live.windows[0].hwnd).catch((e) => onError(errorMessage(e)));
       return;
     }
     void ipc.launchApp(item.launchPath).catch((e) => onError(errorMessage(e)));
+  };
+
+  const addWebToGroup = async () => {
+    const normalized = normalizeWebUrl(webUrl);
+    if (!normalized) {
+      setWebErr(t("apps.webInvalidUrl"));
+      return;
+    }
+    setWebErr(null);
+    const label = webName.trim() || defaultSiteName(normalized);
+    try {
+      if (webFile) {
+        await saveCustomAppIcon({ id: normalized, launchPath: normalized, iconKey: normalized }, webFile, t("apps.iconBadType"));
+      }
+      await updateGroup(group.id, (g) => addItemToGroup(g, { name: label, launchPath: normalized, iconKey: normalized, exePath: null }));
+      setWebUrl("");
+      setWebName("");
+      setWebFile(null);
+      setAddingWeb(false);
+    } catch (e) {
+      setWebErr(errorMessage(e));
+    }
   };
 
   const addItem = (item: AppGroupItem) => {
@@ -190,11 +224,24 @@ export function AppGroupButton(props: {
   };
 
   const inGroupSet = new Set(group.apps.map((a) => a.launchPath.trim().toLowerCase()));
-  const suggestions: AppGroupItem[] = query.trim()
-    ? hits.map((h) => ({ name: h.name, launchPath: h.path, iconKey: h.path, exePath: null }))
-    : runningApps.flatMap((a) =>
-        a.launchPath ? [{ name: a.name, launchPath: a.launchPath, iconKey: a.iconKey, exePath: a.exePath }] : [],
-      );
+  const siteSuggestions: AppGroupItem[] = (settings?.webShortcuts ?? []).map((w) => ({
+    name: w.name,
+    launchPath: w.url,
+    iconKey: w.url,
+    exePath: null,
+  }));
+  const qLower = query.trim().toLowerCase();
+  const suggestions: AppGroupItem[] = qLower
+    ? [
+        ...siteSuggestions.filter((w) => w.name.toLowerCase().includes(qLower) || w.launchPath.toLowerCase().includes(qLower)),
+        ...hits.map((h) => ({ name: h.name, launchPath: h.path, iconKey: h.path, exePath: null })),
+      ]
+    : [
+        ...runningApps.flatMap((a) =>
+          a.launchPath ? [{ name: a.name, launchPath: a.launchPath, iconKey: a.iconKey, exePath: a.exePath }] : [],
+        ),
+        ...siteSuggestions,
+      ];
 
   const fit = group.iconFit === "cover" ? "cover" : "contain";
   const ctxItems: MenuItem[] = [
@@ -287,7 +334,7 @@ export function AppGroupButton(props: {
         }}
       >
         <span data-mag-icon="" className="flex items-center justify-center" style={{ width: "var(--lb-icon)", height: "var(--lb-icon)" }}>
-          <AppGroupIcon group={group} size={30} />
+          <AppGroupIcon group={group} />
         </span>
         <span
           className="absolute bottom-[2px] left-1/2 h-[3px] -translate-x-1/2 rounded-full"
@@ -306,6 +353,8 @@ export function AppGroupButton(props: {
         onClose={() => {
           setOpen(false);
           setAdding(false);
+          setAddingWeb(false);
+          setWebErr(null);
           setRenaming(false);
           setQuery("");
         }}
@@ -347,7 +396,11 @@ export function AppGroupButton(props: {
                 background: adding ? "var(--lb-accent)" : "var(--lb-card)",
                 color: adding ? "#fff" : "var(--lb-text)",
               }}
-              onClick={() => setAdding((a) => !a)}
+              onClick={() => {
+                setAdding((a) => !a);
+                setAddingWeb(false);
+                setWebErr(null);
+              }}
             >
               <Plus size={12} strokeWidth={2.4} />
               <span>{adding ? t("common.done") : t("apps.groupAddApp")}</span>
@@ -374,31 +427,102 @@ export function AppGroupButton(props: {
                 >
                   .exe
                 </button>
+                <button
+                  className="lb-focus flex shrink-0 items-center gap-1 rounded-full border-none px-2.5 py-1.5 text-[11.5px] font-medium"
+                  style={{
+                    background: addingWeb ? "var(--lb-accent)" : "var(--lb-card)",
+                    color: addingWeb ? "#fff" : "var(--lb-text)",
+                  }}
+                  onClick={() => {
+                    setAddingWeb((v) => !v);
+                    setWebErr(null);
+                  }}
+                  title={t("apps.addWeb")}
+                >
+                  <Globe size={12} />
+                </button>
               </div>
-              <div className="lb-thin-scroll flex max-h-[220px] flex-col gap-0.5 overflow-y-auto pe-0.5">
-                {suggestions.length === 0 ? (
-                  <div className="px-2 py-3 text-center text-[11.5px] lb-muted">{t("search.noResults")}</div>
-                ) : (
-                  suggestions.map((item) => {
-                    const added = inGroupSet.has(item.launchPath.trim().toLowerCase());
-                    return (
-                      <button
-                        key={item.launchPath}
-                        className="lb-row lb-focus flex w-full items-center gap-2 rounded-lg border-none bg-transparent px-2 py-1.5 text-start"
-                        onClick={() => (added ? removeItem(item.launchPath) : addItem(item))}
-                      >
-                        <AppIcon iconKey={item.iconKey} overrideKeys={[item.launchPath, item.exePath]} size={20} />
-                        <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{item.name}</span>
-                        {added ? (
-                          <Check size={14} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
-                        ) : (
-                          <Plus size={14} className="shrink-0 lb-muted" />
-                        )}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
+              {addingWeb ? (
+                <form
+                  className="flex flex-col gap-1.5 rounded-xl p-2"
+                  style={{ background: "var(--lb-card)" }}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void addWebToGroup();
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={webUrl}
+                    onChange={(e) => setWebUrl(e.target.value)}
+                    placeholder={t("apps.webUrlPlaceholder")}
+                    className="rounded-lg border-none px-2.5 py-1.5 text-[12px] outline-none"
+                    style={{ background: "var(--lb-card-hover)", color: "var(--lb-text)" }}
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      value={webName}
+                      onChange={(e) => setWebName(e.target.value)}
+                      placeholder={t("apps.webNamePlaceholder")}
+                      className="min-w-0 flex-1 rounded-lg border-none px-2.5 py-1.5 text-[12px] outline-none"
+                      style={{ background: "var(--lb-card-hover)", color: "var(--lb-text)" }}
+                    />
+                    <button
+                      type="button"
+                      className="lb-card lb-focus flex shrink-0 items-center gap-1 border-none px-2 py-1.5 text-[11px] font-medium"
+                      onClick={() => webIconRef.current?.click()}
+                      title={t("apps.changeIcon")}
+                    >
+                      <ImagePlus size={12} />
+                      {webFile ? "✓" : null}
+                    </button>
+                    <button
+                      type="submit"
+                      className="lb-focus shrink-0 rounded-full border-none px-2.5 py-1.5 text-[11.5px] font-semibold"
+                      style={{ background: "var(--lb-accent)", color: "#fff" }}
+                    >
+                      {t("common.add")}
+                    </button>
+                  </div>
+                  {webErr && <div className="text-[11px]" style={{ color: "var(--lb-red)" }}>{webErr}</div>}
+                  <input
+                    ref={webIconRef}
+                    type="file"
+                    accept={APP_ICON_ACCEPT}
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      e.target.value = "";
+                      setWebFile(file);
+                    }}
+                  />
+                </form>
+              ) : (
+                <div className="lb-thin-scroll flex max-h-[220px] flex-col gap-0.5 overflow-y-auto pe-0.5">
+                  {suggestions.length === 0 ? (
+                    <div className="px-2 py-3 text-center text-[11.5px] lb-muted">{t("search.noResults")}</div>
+                  ) : (
+                    suggestions.map((item) => {
+                      const added = inGroupSet.has(item.launchPath.trim().toLowerCase());
+                      return (
+                        <button
+                          key={item.launchPath}
+                          className="lb-row lb-focus flex w-full items-center gap-2 rounded-lg border-none bg-transparent px-2 py-1.5 text-start"
+                          onClick={() => (added ? removeItem(item.launchPath) : addItem(item))}
+                        >
+                          <AppIcon iconKey={item.iconKey} overrideKeys={[item.launchPath, item.exePath]} size={20} />
+                          <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{item.name}</span>
+                          {added ? (
+                            <Check size={14} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
+                          ) : (
+                            <Plus size={14} className="shrink-0 lb-muted" />
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
             </div>
           ) : group.apps.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-xl py-5 text-center" style={{ background: "var(--lb-card)" }}>

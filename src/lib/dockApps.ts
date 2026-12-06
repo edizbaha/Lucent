@@ -145,3 +145,55 @@ export function removeItemFromGroup<G extends AppGroupLike>(group: G, launchPath
   const norm = launchPath.trim().toLowerCase();
   return { ...group, apps: group.apps.filter((a) => a.launchPath.trim().toLowerCase() !== norm) };
 }
+
+/** True when `raw` is an `http://` or `https://` web URL. */
+export function isWebUrl(raw?: string | null): boolean {
+  return /^https?:\/\/\S+$/i.test(raw?.trim() ?? "");
+}
+
+/** Normalize user-entered URL or bare domain (e.g. "youtube.com") to an http(s) URL, or null when invalid. */
+export function normalizeWebUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  const hasAnyScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+  if (hasAnyScheme && !/^https?:\/\//i.test(trimmed)) return null;
+  const candidate = hasAnyScheme ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (!parsed.hostname) return null;
+    // Strip redundant trailing slash on bare origins ("https://youtube.com/" -> "https://youtube.com")
+    if (parsed.pathname === "/" && !parsed.search && !parsed.hash && !trimmed.endsWith("/")) {
+      return `${parsed.protocol}//${parsed.host}`;
+    }
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+/** Friendly default label derived from a web URL's host (without leading `www.`). */
+export function defaultSiteName(rawUrl: string): string {
+  try {
+    const host = new URL(rawUrl).hostname.replace(/^www\./i, "");
+    return host || "Website";
+  } catch {
+    return "Website";
+  }
+}
+
+/** High-DPI favicon lookup URL for an `http(s)` shortcut when no custom image is set. */
+export function webFaviconUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(parsed.origin)}&sz=64`;
+  } catch {
+    return null;
+  }
+}
+
+/** Generate a stable id for a new dock website shortcut. */
+export function newWebShortcutId(): string {
+  return `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}

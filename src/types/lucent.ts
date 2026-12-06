@@ -150,12 +150,16 @@ export interface Settings {
   appOrder: string[];
   /** User-defined dock app groups (folder popovers launching multiple apps). */
   appGroups?: AppGroup[];
+  /** User-defined dock website shortcuts opened in the default browser. */
+  webShortcuts?: WebShortcut[];
   /** Custom dock/menu app icons: lowercased app id/path -> stored media file name (`wgmedia://`). */
   customAppIcons?: Record<string, string>;
   /** Per-app custom icon fit mode ("contain" by default, "cover" fills the icon box). */
   customAppIconFits?: Record<string, "cover" | "contain">;
   /** Draw a capsule frame (matching the Start / Search tile) behind each dock app icon. */
   appIconFrame?: boolean;
+  /** Scale multiplier for dock app / group / website icons (0.6 .. 1.5, default 1.0). */
+  appIconScale?: number;
   /** How many app icons the dock shows (0 = all). */
   appsMax: number;
   /** Percent per wheel notch over a dock app icon: 1, 2 or 5. */
@@ -474,6 +478,14 @@ export interface AppGroup {
   id: string;
   name: string;
   apps: AppGroupItem[];
+  iconImage?: string | null;
+  iconFit?: "cover" | "contain";
+}
+
+export interface WebShortcut {
+  id: string;
+  name: string;
+  url: string;
   iconImage?: string | null;
   iconFit?: "cover" | "contain";
 }

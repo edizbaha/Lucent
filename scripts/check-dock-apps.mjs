@@ -1,6 +1,6 @@
 // Self-check for src/lib/dockApps.ts (Node >= 23 strips the TypeScript types): node scripts/check-dock-apps.mjs
 import assert from "node:assert/strict";
-import { addItemToGroup, appIconCandidates, customAppIconKey, exeKey, findCustomAppIcon, findCustomAppIconFit, moveId, newAppGroupId, orderApps, removeItemFromGroup, resolveImageExtension, stepVolume } from "../src/lib/dockApps.ts";
+import { addItemToGroup, appIconCandidates, customAppIconKey, defaultSiteName, exeKey, findCustomAppIcon, findCustomAppIconFit, isWebUrl, moveId, newAppGroupId, newWebShortcutId, normalizeWebUrl, orderApps, removeItemFromGroup, resolveImageExtension, stepVolume, webFaviconUrl } from "../src/lib/dockApps.ts";
 
 // Volume step: wheel up = louder, clamped to 0..100, only 1 / 2 / 5.
 assert.equal(stepVolume(40, -100, 5), 45);
@@ -63,5 +63,16 @@ assert.equal(grp.apps.length, 2);
 grp = removeItemFromGroup(grp, "c:\\apps\\code.exe");
 assert.equal(grp.apps.length, 1);
 assert.equal(grp.apps[0].name, "Git");
+
+// Web shortcut helpers: URL normalization, domain default name, favicon, scheme filtering.
+assert.equal(normalizeWebUrl("youtube.com"), "https://youtube.com");
+assert.equal(normalizeWebUrl("http://localhost:3000/test"), "http://localhost:3000/test");
+assert.equal(normalizeWebUrl("javascript:alert(1)"), null);
+assert.equal(normalizeWebUrl("not a url"), null);
+assert.equal(defaultSiteName("https://www.github.com/edizbaha"), "github.com");
+assert.equal(isWebUrl("https://github.com"), true);
+assert.equal(isWebUrl("C:\\Apps\\Code.exe"), false);
+assert.ok(webFaviconUrl("https://youtube.com")?.includes("youtube.com"));
+assert.ok(newWebShortcutId().startsWith("web-"));
 
 console.log("dock apps: ok");

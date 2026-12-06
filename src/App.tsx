@@ -36,7 +36,7 @@ export function currentWindow(): WindowKind {
 function useThemeSync(): void {
   const settings = useSettings();
   useEffect(() => {
-    if (settings) applyTheme(settings.theme, settings.size, settings.accent, settings.glassTint);
+    if (settings) applyTheme(settings.theme, settings.size, settings.accent, settings.glassTint, settings.appIconScale);
     // « Mode économie »: CSS holds looping decorations still (index.css `html[data-eco]`).
     if (settings) document.documentElement.dataset.eco = String(settings.ecoMode);
   }, [settings]);

@@ -10,10 +10,11 @@
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AppWindow as AppWindowIcon, Clock, FolderOpen, FolderPlus, ImagePlus, OctagonX, Pin, PinOff, Plus, RotateCcw, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
+import { AppWindow as AppWindowIcon, Clock, FolderOpen, FolderPlus, Globe, ImagePlus, OctagonX, Pin, PinOff, Plus, RotateCcw, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AppGroupButton } from "../components/AppGroupButton";
-import { APP_ICON_ACCEPT, resetCustomAppIcon, saveCustomAppIcon, saveGroupIcon, setCustomAppIconFit, useCustomAppIcon } from "../components/AppIcon";
+import { APP_ICON_ACCEPT, resetCustomAppIcon, saveCustomAppIcon, saveGroupIcon, saveWebShortcutIcon, setCustomAppIconFit, uploadMediaFile, useCustomAppIcon, WebSiteIcon } from "../components/AppIcon";
+import { WebShortcutButton } from "../components/WebShortcutButton";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Popover } from "../components/ui";
 import { WindowPreviewCard } from "../components/WindowPreviewCard";
@@ -21,10 +22,10 @@ import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
 import { canElevate, errorMessage, ipc, isExtraDock, subscribe } from "../lib/ipc";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
-import { addItemToGroup, exeKey, moveId, newAppGroupId, orderApps, removeItemFromGroup, stepVolume } from "../lib/dockApps";
+import { addItemToGroup, defaultSiteName, exeKey, moveId, newAppGroupId, newWebShortcutId, normalizeWebUrl, orderApps, removeItemFromGroup, stepVolume } from "../lib/dockApps";
 import { pushDragCapture } from "../lib/hitRegions";
 import { isRtl } from "../lib/rtl";
-import type { AppAudio, AppEntry, AppGroup, BrowserProfile, RecentItem, WidgetProps } from "../types/lucent";
+import type { AppAudio, AppEntry, AppGroup, AppGroupItem, BrowserProfile, RecentItem, WebShortcut, WidgetProps } from "../types/lucent";
 
 /** Successful icons only; misses are retried (the backend may be busy or the file still loading). */
 const iconCache = new Map<string, string>();
@@ -128,7 +129,8 @@ function AppButton(props: {
   onDismissPreview: () => void;
   onChanged: () => void;
   onPickIcon: (app: AppEntry) => void;
-  onCreateGroup: (initialApp?: AppEntry) => void;
+  onCreateGroup: (initialItem?: AppGroupItem) => void;
+  onAddWeb: () => void;
   framed: boolean;
   dropTarget: boolean;
   /** Bumped each time files are dropped on this icon. */
@@ -137,7 +139,7 @@ function AppButton(props: {
   /** `translate` while an icon is dragged (this one follows the pointer, neighbours make room). */
   dragStyle?: React.CSSProperties;
 }) {
-  const { app, groups, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, onPickIcon, onCreateGroup, framed, dropTarget, dropCount, drag, dragStyle } = props;
+  const { app, groups, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, onPickIcon, onCreateGroup, onAddWeb, framed, dropTarget, dropCount, drag, dragStyle } = props;
   const { t } = useI18n();
   const { url: customIcon, fit: customFit } = useCustomAppIcon(app);
   const nativeIcon = useIcon(app.iconKey);
@@ -342,7 +344,7 @@ function AppButton(props: {
                 label: t("apps.newGroup"),
                 icon: Plus,
                 separatorBefore: groups.length > 0,
-                onSelect: () => onCreateGroup(app),
+                onSelect: () => onCreateGroup({ name: app.name, launchPath: target, iconKey: app.iconKey, exePath: app.exePath }),
               },
             ],
           },
@@ -353,6 +355,12 @@ function AppButton(props: {
       label: t("apps.newGroup"),
       icon: FolderPlus,
       onSelect: () => onCreateGroup(),
+    },
+    {
+      id: "add-web",
+      label: t("apps.addWeb"),
+      icon: Globe,
+      onSelect: onAddWeb,
     },
   ];
 
@@ -508,7 +516,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   const iconFileRef = useRef<HTMLInputElement | null>(null);
-  const pendingIcon = useRef<{ kind: "app"; app: AppEntry } | { kind: "group"; group: AppGroup } | null>(null);
+  const pendingIcon = useRef<{ kind: "app"; app: AppEntry } | { kind: "group"; group: AppGroup } | { kind: "web"; site: WebShortcut } | null>(null);
   const pickIcon = useCallback((app: AppEntry) => {
     pendingIcon.current = { kind: "app", app };
     iconFileRef.current?.click();
@@ -517,13 +525,15 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
     pendingIcon.current = { kind: "group", group };
     iconFileRef.current?.click();
   }, []);
+  const pickWebIcon = useCallback((site: WebShortcut) => {
+    pendingIcon.current = { kind: "web", site };
+    iconFileRef.current?.click();
+  }, []);
   const [autoOpenGroupId, setAutoOpenGroupId] = useState<string | null>(null);
-  const createGroup = useCallback((initialApp?: AppEntry) => {
+  const createGroup = useCallback((initialItem?: AppGroupItem) => {
     const id = newAppGroupId();
-    const initial = initialApp?.launchPath
-      ? [{ name: initialApp.name, launchPath: initialApp.launchPath, iconKey: initialApp.iconKey, exePath: initialApp.exePath }]
-      : [];
-    const baseName = initialApp?.name ? `${initialApp.name}` : t("apps.groupDefaultName");
+    const initial = initialItem?.launchPath ? [initialItem] : [];
+    const baseName = initialItem?.name ? `${initialItem.name}` : t("apps.groupDefaultName");
     const group: AppGroup = { id, name: baseName, apps: initial, iconImage: null, iconFit: "contain" };
     void patchSettings((s) => ({
       ...s,
@@ -532,15 +542,58 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       .then(() => setAutoOpenGroupId(id))
       .catch((e) => setError(errorMessage(e)));
   }, [t]);
+  const [addWebOpen, setAddWebOpen] = useState(false);
+  const [webUrl, setWebUrl] = useState("");
+  const [webName, setWebName] = useState("");
+  const [webFile, setWebFile] = useState<File | null>(null);
+  const [webErr, setWebErr] = useState<string | null>(null);
+  const webIconPickerRef = useRef<HTMLInputElement | null>(null);
+  const openAddWeb = useCallback(() => {
+    setWebUrl("");
+    setWebName("");
+    setWebFile(null);
+    setWebErr(null);
+    setAddWebOpen(true);
+  }, []);
+  const saveNewWeb = async () => {
+    const normalized = normalizeWebUrl(webUrl);
+    if (!normalized) {
+      setWebErr(t("apps.webInvalidUrl"));
+      return;
+    }
+    setWebErr(null);
+    try {
+      const iconImage = webFile ? await uploadMediaFile(webFile, t("apps.iconBadType"), null) : null;
+      const site: WebShortcut = {
+        id: newWebShortcutId(),
+        name: webName.trim() || defaultSiteName(normalized),
+        url: normalized,
+        iconImage,
+        iconFit: "contain",
+      };
+      await patchSettings((s) => ({
+        ...s,
+        webShortcuts: [...(s.webShortcuts ?? []), site],
+      }));
+      setAddWebOpen(false);
+    } catch (e) {
+      setWebErr(errorMessage(e));
+    }
+  };
   const hovered = hover ? apps.find((a) => a.id === hover.id && a.windows.length > 0) : undefined;
 
   const settings = useSettings();
   const framed = settings?.appIconFrame ?? false;
   const groups = preview ? [] : (settings?.appGroups ?? []);
-  type DockSlot = { id: string; kind: "app"; app: AppEntry } | { id: string; kind: "group"; group: AppGroup };
+  const sites = preview ? [] : (settings?.webShortcuts ?? []);
+  type DockSlot =
+    | { id: string; kind: "app"; app: AppEntry }
+    | { id: string; kind: "group"; group: AppGroup }
+    | { id: string; kind: "web"; site: WebShortcut };
   const combined: DockSlot[] = [
     ...apps.map((app): DockSlot => ({ id: app.id, kind: "app", app })),
     ...groups.map((group): DockSlot => ({ id: group.id, kind: "group", group })),
+    ...sites.map((site): DockSlot => ({ id: site.id, kind: "web", site })),
   ];
   const ordered = orderApps(combined, settings?.appOrder ?? []);
   const shown = preview ? ordered : orderApps(ordered, [], settings?.appsMax ?? 0);
@@ -771,13 +824,14 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
               onChanged={reload}
               onPickIcon={pickIcon}
               onCreateGroup={createGroup}
+              onAddWeb={openAddWeb}
               framed={framed}
               dropTarget={dropId === slot.id}
               dropCount={drops[slot.id] ?? 0}
               drag={handlers}
               dragStyle={dragStyle(i, slot.id)}
             />
-          ) : (
+          ) : slot.kind === "group" ? (
             <AppGroupButton
               key={slot.id}
               group={slot.group}
@@ -790,10 +844,96 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
               autoOpen={autoOpenGroupId === slot.id}
               onAutoOpened={() => setAutoOpenGroupId(null)}
             />
+          ) : (
+            <WebShortcutButton
+              key={slot.id}
+              site={slot.site}
+              groups={groups}
+              framed={framed}
+              onError={setError}
+              onPickIcon={pickWebIcon}
+              onAddWeb={openAddWeb}
+              onCreateGroup={createGroup}
+              drag={handlers}
+              dragStyle={dragStyle(i, slot.id)}
+            />
           ),
         )}
         {shown.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>
+      <Popover
+        anchor={stripRef}
+        open={addWebOpen && !preview}
+        onClose={() => setAddWebOpen(false)}
+        width={290}
+        testId="add-web-popover"
+      >
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveNewWeb();
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <WebSiteIcon url={normalizeWebUrl(webUrl) ?? ""} size={22} />
+            <span className="flex-1 truncate text-[13px] font-semibold">{t("apps.addWeb")}</span>
+          </div>
+          <input
+            autoFocus
+            value={webUrl}
+            onChange={(e) => setWebUrl(e.target.value)}
+            placeholder={t("apps.webUrlPlaceholder")}
+            className="rounded-lg border-none px-2.5 py-1.5 text-[12px] outline-none"
+            style={{ background: "var(--lb-card)", color: "var(--lb-text)" }}
+          />
+          <input
+            value={webName}
+            onChange={(e) => setWebName(e.target.value)}
+            placeholder={t("apps.webNamePlaceholder")}
+            className="rounded-lg border-none px-2.5 py-1.5 text-[12px] outline-none"
+            style={{ background: "var(--lb-card)", color: "var(--lb-text)" }}
+          />
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <button
+              type="button"
+              className="lb-card lb-focus flex items-center gap-1.5 border-none px-2.5 py-1 text-[11.5px] font-medium"
+              onClick={() => webIconPickerRef.current?.click()}
+            >
+              <ImagePlus size={12} />
+              <span>{webFile ? webFile.name : t("apps.changeIcon")}</span>
+            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className="lb-card lb-focus border-none px-2.5 py-1 text-[11.5px] font-medium"
+                onClick={() => setAddWebOpen(false)}
+              >
+                {t("common.close")}
+              </button>
+              <button
+                type="submit"
+                className="lb-focus rounded-full border-none px-3 py-1 text-[11.5px] font-semibold"
+                style={{ background: "var(--lb-accent)", color: "#fff" }}
+              >
+                {t("common.add")}
+              </button>
+            </div>
+          </div>
+          {webErr && <div className="text-[11px]" style={{ color: "var(--lb-red)" }}>{webErr}</div>}
+          <input
+            ref={webIconPickerRef}
+            type="file"
+            accept={APP_ICON_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              e.target.value = "";
+              setWebFile(file);
+            }}
+          />
+        </form>
+      </Popover>
       {/* Outside the menu: the file dialog blurs the dock, closing the context menu before onChange fires. */}
       <input
         ref={iconFileRef}
@@ -808,8 +948,10 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
           if (!file || !target) return;
           if (target.kind === "app") {
             void saveCustomAppIcon(target.app, file, t("apps.iconBadType")).catch((err) => setError(errorMessage(err)));
-          } else {
+          } else if (target.kind === "group") {
             void saveGroupIcon(target.group.id, file, t("apps.iconBadType")).catch((err) => setError(errorMessage(err)));
+          } else {
+            void saveWebShortcutIcon(target.site.id, file, t("apps.iconBadType")).catch((err) => setError(errorMessage(err)));
           }
         }}
       />

@@ -1024,4 +1024,13 @@ export const ko: Dictionary = {
   "apps.groupDelete": "그룹 삭제",
   "apps.groupEmpty": "이 그룹에 아직 앱이 없습니다. 여러 앱을 추가해 여기에서 실행하세요.",
   "apps.groupSearch": "추가할 앱 검색…",
+  "settings.appIconScale": "독 아이콘 크기",
+  "settings.appIconScaleHint": "독의 앱, 그룹 및 웹사이트 아이콘 크기를 조절합니다",
+  "apps.addWeb": "웹사이트 추가…",
+  "apps.webOpen": "브라우저에서 열기",
+  "apps.webEdit": "웹사이트 편집…",
+  "apps.webDelete": "웹사이트 제거",
+  "apps.webUrlPlaceholder": "https://example.com",
+  "apps.webNamePlaceholder": "사이트 이름(선택 사항)",
+  "apps.webInvalidUrl": "올바른 http(s) 링크 또는 도메인을 입력하세요.",
 };

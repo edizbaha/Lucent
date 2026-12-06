@@ -31,17 +31,19 @@ import {
   Search,
   Settings2,
   SlidersHorizontal,
+  Trash2,
   Download,
   Upload,
   X,
   Zap,
+  Globe,
   type LucideIcon,
 } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
 import { availableMonitors, primaryMonitor } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BrandGlyph } from "./ui";
-import { APP_ICON_ACCEPT, AppIcon, resetCustomAppIcon, saveCustomAppIcon, setCustomAppIconFit } from "./AppIcon";
+import { APP_ICON_ACCEPT, AppIcon, resetCustomAppIcon, resetWebShortcutIcon, saveCustomAppIcon, saveWebShortcutIcon, setCustomAppIconFit, uploadMediaFile, WebSiteIcon } from "./AppIcon";
 import { AppGroupIcon } from "./AppGroupButton";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
@@ -52,15 +54,15 @@ import { smartFilter } from "../lib/smartSearch";
 import { CATEGORIES, WIDGETS, categoryLabel, getWidget, newInstance, sanitizeLayout, searchWidgets, widgetDescription, widgetName } from "../widgets/WidgetRegistry";
 import { STARTER_RECIPES, applyRecipeSettings, parseRecipe, recipeFrom, type Recipe } from "../lib/recipes";
 import { AI_PROVIDERS, useHub } from "../engine/DataHub";
-import { appIconUrl, DEFAULT_FROST_LEVEL, GLASS_STYLE_ORDER, GLASS_STYLES, GLASS_TINT_ORDER, GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, activeGlassStyle } from "../engine/ThemeEngine";
+import { appIconUrl, DEFAULT_FROST_LEVEL, GLASS_STYLE_ORDER, GLASS_STYLES, GLASS_TINT_ORDER, GLASS_TINTS, MAX_APP_ICON_SCALE, MIN_APP_ICON_SCALE, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, activeGlassStyle } from "../engine/ThemeEngine";
 import { patchSettings, useSettings } from "../lib/hooks";
 import { clamp, formatPercent } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useAmbientColors } from "../lib/useAmbient";
-import { APP_VOLUME_STEPS, appIconCandidates, findCustomAppIcon, findCustomAppIconFit, moveId, newAppGroupId, orderApps } from "../lib/dockApps";
+import { APP_VOLUME_STEPS, appIconCandidates, defaultSiteName, findCustomAppIcon, findCustomAppIconFit, moveId, newAppGroupId, newWebShortcutId, normalizeWebUrl, orderApps } from "../lib/dockApps";
 import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
-import type { AccountStatus, AppEntry, AppGroup, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/lucent";
+import type { AccountStatus, AppEntry, AppGroup, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode, WebShortcut } from "../types/lucent";
 
 type Tab = "general" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced" | "report";
 
@@ -129,6 +131,7 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "widgets", label: "settings.units" },
   { tab: "widgets", label: "settings.appsScope", hint: "settings.appsScopeHint" },
   { tab: "widgets", label: "settings.appIconFrame", hint: "settings.appIconFrameHint" },
+  { tab: "widgets", label: "settings.appIconScale", hint: "settings.appIconScaleHint" },
   { tab: "widgets", label: "settings.appsMax", hint: "settings.appsMaxHint" },
   { tab: "widgets", label: "settings.appVolumeStep", hint: "settings.appVolumeStepHint" },
   { tab: "widgets", label: "settings.appOrder", hint: "settings.appOrderHint" },
@@ -807,7 +810,12 @@ function AppOrderSection({ s }: { s: Settings }) {
   const [apps, setApps] = useState<AppEntry[]>([]);
   const [iconErr, setIconErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const pendingApp = useRef<AppEntry | null>(null);
+  const webFileRef = useRef<HTMLInputElement | null>(null);
+  const pendingIcon = useRef<{ kind: "app"; app: AppEntry } | { kind: "web"; site: WebShortcut } | null>(null);
+  const [addingWeb, setAddingWeb] = useState(false);
+  const [webUrl, setWebUrl] = useState("");
+  const [webName, setWebName] = useState("");
+  const [webFile, setWebFile] = useState<File | null>(null);
   useEffect(() => {
     let alive = true;
     const load = () => void ipc.listApps().then((a) => alive && setApps(a)).catch(() => undefined);
@@ -819,21 +827,60 @@ function AppOrderSection({ s }: { s: Settings }) {
     };
   }, []);
   const groups = s.appGroups ?? [];
-  type OrderSlot = { id: string; kind: "app"; app: AppEntry } | { id: string; kind: "group"; group: AppGroup };
+  const sites = s.webShortcuts ?? [];
+  type OrderSlot =
+    | { id: string; kind: "app"; app: AppEntry }
+    | { id: string; kind: "group"; group: AppGroup }
+    | { id: string; kind: "web"; site: WebShortcut };
   const combined: OrderSlot[] = [
     ...apps.map((app): OrderSlot => ({ id: app.id, kind: "app", app })),
     ...groups.map((group): OrderSlot => ({ id: group.id, kind: "group", group })),
+    ...sites.map((site): OrderSlot => ({ id: site.id, kind: "web", site })),
   ];
   const ordered = orderApps(combined, s.appOrder ?? []);
   const max = s.appsMax ?? 0;
   const move = (from: number, to: number) => update((x) => ({ ...x, appOrder: moveId(ordered.map((a) => a.id), from, to) }));
   const arrow = "lgs-btn lb-focus flex h-7 w-7 items-center justify-center rounded-full border-none disabled:opacity-35";
+  const addWebSite = async () => {
+    const normalized = normalizeWebUrl(webUrl);
+    if (!normalized) {
+      setIconErr(t("apps.webInvalidUrl"));
+      return;
+    }
+    setIconErr(null);
+    try {
+      const iconImage = webFile ? await uploadMediaFile(webFile, t("apps.iconBadType"), null) : null;
+      const site: WebShortcut = {
+        id: newWebShortcutId(),
+        name: webName.trim() || defaultSiteName(normalized),
+        url: normalized,
+        iconImage,
+        iconFit: "contain",
+      };
+      update((x) => ({ ...x, webShortcuts: [...(x.webShortcuts ?? []), site] }));
+      setWebUrl("");
+      setWebName("");
+      setWebFile(null);
+      setAddingWeb(false);
+    } catch (err) {
+      setIconErr(errorMessage(err));
+    }
+  };
   return (
     <Section
       title={t("settings.appOrder")}
       description={t("settings.appOrderHint")}
       aside={
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <button
+            className="lgs-btn lb-focus flex shrink-0 items-center gap-1 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold"
+            onClick={() => {
+              setIconErr(null);
+              setAddingWeb((v) => !v);
+            }}
+          >
+            <Globe size={12} strokeWidth={2.3} /> {t("apps.addWeb")}
+          </button>
           <button
             className="lgs-btn lb-focus flex shrink-0 items-center gap-1 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold"
             onClick={() =>
@@ -852,9 +899,133 @@ function AppOrderSection({ s }: { s: Settings }) {
       }
     >
       {iconErr && <div className="mb-1.5 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{iconErr}</div>}
+      {addingWeb && (
+        <form
+          className="mb-2.5 flex flex-wrap items-center gap-2 rounded-xl p-2.5"
+          style={{ background: "rgba(255,255,255,0.06)", border: "1px solid var(--g-hair)" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void addWebSite();
+          }}
+        >
+          <WebSiteIcon url={normalizeWebUrl(webUrl) ?? ""} size={20} />
+          <input
+            autoFocus
+            value={webUrl}
+            onChange={(e) => setWebUrl(e.target.value)}
+            placeholder={t("apps.webUrlPlaceholder")}
+            className="min-w-[170px] flex-1 rounded-lg border-none px-2.5 py-1.5 text-[12px] outline-none"
+            style={{ background: "rgba(0,0,0,0.18)" }}
+          />
+          <input
+            value={webName}
+            onChange={(e) => setWebName(e.target.value)}
+            placeholder={t("apps.webNamePlaceholder")}
+            className="min-w-[120px] flex-1 rounded-lg border-none px-2.5 py-1.5 text-[12px] outline-none"
+            style={{ background: "rgba(0,0,0,0.18)" }}
+          />
+          <button
+            type="button"
+            className="lgs-btn lb-focus flex shrink-0 items-center gap-1 rounded-full border-none px-2.5 py-1 text-[11.5px] font-medium"
+            onClick={() => webFileRef.current?.click()}
+            title={t("apps.changeIcon")}
+          >
+            <ImagePlus size={12} /> {webFile ? webFile.name : t("apps.changeIcon")}
+          </button>
+          <button type="submit" className="lgs-primary lb-focus shrink-0 rounded-full border-none px-3 py-1 text-[11.5px] font-semibold">
+            {t("common.add")}
+          </button>
+          <button type="button" className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px]" onClick={() => setAddingWeb(false)}>
+            {t("common.close")}
+          </button>
+          <input
+            ref={webFileRef}
+            type="file"
+            accept={APP_ICON_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              e.target.value = "";
+              setWebFile(file);
+            }}
+          />
+        </form>
+      )}
       {ordered.length === 0 && <div className="py-2 text-[12px] lb-muted">{t("apps.none")}</div>}
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
         {ordered.map((slot, i) => {
+          if (slot.kind === "web") {
+            const w = slot.site;
+            const wFit = w.iconFit === "cover" ? "cover" : "contain";
+            return (
+              <li key={w.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1" style={{ opacity: max > 0 && i >= max ? 0.45 : 1 }}>
+                <span className="w-5 shrink-0 text-end text-[11px] tabular-nums lb-muted">{i + 1}</span>
+                <WebSiteIcon url={w.url} iconImage={w.iconImage} iconFit={wFit} size={20} />
+                <span className="min-w-0 flex-1 truncate text-[12.5px]">
+                  {w.name} <span className="lb-muted">· {w.url.replace(/^https?:\/\//i, "")}</span>
+                </span>
+                {w.iconImage && (
+                  <>
+                    <button
+                      className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2 py-1 text-[11px] font-medium"
+                      title={wFit === "cover" ? t("frame.contain") : t("frame.cover")}
+                      onClick={() =>
+                        update((x) => ({
+                          ...x,
+                          webShortcuts: (x.webShortcuts ?? []).map((item) =>
+                            item.id === w.id ? { ...item, iconFit: wFit === "cover" ? "contain" : "cover" } : item,
+                          ),
+                        }))
+                      }
+                    >
+                      {wFit === "cover" ? t("frame.cover") : t("frame.contain")}
+                    </button>
+                    <button
+                      className={arrow}
+                      aria-label={t("apps.resetIcon")}
+                      title={t("apps.resetIcon")}
+                      onClick={() => void resetWebShortcutIcon(w.id).catch((err) => setIconErr(errorMessage(err)))}
+                    >
+                      <RotateCcw size={13} strokeWidth={2.2} />
+                    </button>
+                  </>
+                )}
+                <button
+                  className={arrow}
+                  aria-label={t("apps.changeIcon")}
+                  title={t("apps.changeIcon")}
+                  onClick={() => {
+                    setIconErr(null);
+                    pendingIcon.current = { kind: "web", site: w };
+                    fileRef.current?.click();
+                  }}
+                >
+                  <ImagePlus size={13} strokeWidth={2.2} />
+                </button>
+                <button
+                  className={arrow}
+                  aria-label={t("apps.webDelete")}
+                  title={t("apps.webDelete")}
+                  onClick={() => {
+                    if (w.iconImage) void ipc.mediaFrameDelete(w.iconImage).catch(() => undefined);
+                    update((x) => ({
+                      ...x,
+                      webShortcuts: (x.webShortcuts ?? []).filter((item) => item.id !== w.id),
+                      appOrder: (x.appOrder ?? []).filter((id) => id !== w.id),
+                    }));
+                  }}
+                >
+                  <Trash2 size={13} strokeWidth={2.2} />
+                </button>
+                <button className={arrow} disabled={i === 0} aria-label={t("settings.moveUp", { name: w.name })} title={t("settings.moveUp", { name: w.name })} onClick={() => move(i, i - 1)}>
+                  <ArrowUp size={14} strokeWidth={2.4} />
+                </button>
+                <button className={arrow} disabled={i === ordered.length - 1} aria-label={t("settings.moveDown", { name: w.name })} title={t("settings.moveDown", { name: w.name })} onClick={() => move(i, i + 1)}>
+                  <ArrowDown size={14} strokeWidth={2.4} />
+                </button>
+              </li>
+            );
+          }
           if (slot.kind === "group") {
             const g = slot.group;
             return (
@@ -907,7 +1078,7 @@ function AppOrderSection({ s }: { s: Settings }) {
                 title={t("apps.changeIcon")}
                 onClick={() => {
                   setIconErr(null);
-                  pendingApp.current = a;
+                  pendingIcon.current = { kind: "app", app: a };
                   fileRef.current?.click();
                 }}
               >
@@ -930,11 +1101,14 @@ function AppOrderSection({ s }: { s: Settings }) {
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          const app = pendingApp.current;
-          pendingApp.current = null;
+          const target = pendingIcon.current;
+          pendingIcon.current = null;
           e.target.value = "";
-          if (file && app) {
-            void saveCustomAppIcon(app, file, t("apps.iconBadType")).catch((err) => setIconErr(errorMessage(err)));
+          if (!file || !target) return;
+          if (target.kind === "app") {
+            void saveCustomAppIcon(target.app, file, t("apps.iconBadType")).catch((err) => setIconErr(errorMessage(err)));
+          } else {
+            void saveWebShortcutIcon(target.site.id, file, t("apps.iconBadType")).catch((err) => setIconErr(errorMessage(err)));
           }
         }}
       />
@@ -963,6 +1137,33 @@ function WidgetsTab({ s }: { s: Settings }) {
       >
         <Row label={t("settings.appIconFrame")} hint={t("settings.appIconFrameHint")}>
           <Toggle label={t("settings.appIconFrame")} checked={s.appIconFrame ?? false} onChange={(v) => update((x) => ({ ...x, appIconFrame: v }))} />
+        </Row>
+        <Row label={t("settings.appIconScale")} hint={t("settings.appIconScaleHint")}>
+          <div className="flex items-center gap-2">
+            {(s.appIconScale ?? 1) !== 1 && (
+              <button
+                className="lgs-btn lb-focus flex h-6 w-6 items-center justify-center rounded-full border-none"
+                aria-label={t("apps.resetIcon")}
+                title={t("apps.resetIcon")}
+                onClick={() => update((x) => ({ ...x, appIconScale: 1 }))}
+              >
+                <RotateCcw size={12} strokeWidth={2.3} />
+              </button>
+            )}
+            <input
+              type="range"
+              min={MIN_APP_ICON_SCALE}
+              max={MAX_APP_ICON_SCALE}
+              step={0.05}
+              value={s.appIconScale ?? 1}
+              aria-label={t("settings.appIconScale")}
+              onChange={(e) => update((x) => ({ ...x, appIconScale: Number(e.target.value) }))}
+              className="w-28 accent-[var(--set-accent)]"
+            />
+            <span className="w-11 text-end text-[12px] font-semibold tabular-nums">
+              {formatPercent(Math.round((s.appIconScale ?? 1) * 100))}
+            </span>
+          </div>
         </Row>
         <Row label={t("settings.appsScope")} hint={t("settings.appsScopeHint")}>
           <Segmented

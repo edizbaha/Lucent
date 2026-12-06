@@ -1024,4 +1024,13 @@ export const ru: Dictionary = {
   "apps.groupDelete": "Удалить группу",
   "apps.groupEmpty": "В этой группе пока нет приложений. Добавьте несколько, чтобы запускать их отсюда.",
   "apps.groupSearch": "Поиск приложений для добавления…",
+  "settings.appIconScale": "Размер значков дока",
+  "settings.appIconScaleHint": "Масштаб значков приложений, групп и сайтов в доке",
+  "apps.addWeb": "Добавить сайт…",
+  "apps.webOpen": "Открыть в браузере",
+  "apps.webEdit": "Изменить сайт…",
+  "apps.webDelete": "Удалить сайт",
+  "apps.webUrlPlaceholder": "https://example.com",
+  "apps.webNamePlaceholder": "Название сайта (необязательно)",
+  "apps.webInvalidUrl": "Введите корректную ссылку http(s) или домен.",
 };

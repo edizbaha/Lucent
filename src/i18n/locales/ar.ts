@@ -1024,4 +1024,13 @@ export const ar: Dictionary = {
   "apps.groupDelete": "حذف المجموعة",
   "apps.groupEmpty": "لا توجد تطبيقات في هذه المجموعة بعد. أضف عدة تطبيقات لتشغيلها من هنا.",
   "apps.groupSearch": "ابحث عن تطبيقات لإضافتها…",
+  "settings.appIconScale": "حجم أيقونات الشريط",
+  "settings.appIconScaleHint": "تغيير حجم أيقونات التطبيقات والمجموعات ومواقع الويب على الشريط",
+  "apps.addWeb": "إضافة موقع ويب…",
+  "apps.webOpen": "فتح في المتصفح",
+  "apps.webEdit": "تعديل الموقع…",
+  "apps.webDelete": "إزالة الموقع",
+  "apps.webUrlPlaceholder": "https://example.com",
+  "apps.webNamePlaceholder": "اسم الموقع (اختياري)",
+  "apps.webInvalidUrl": "أدخل رابط http(s) أو نطاقًا صالحًا.",
 };

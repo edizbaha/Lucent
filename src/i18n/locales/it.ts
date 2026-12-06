@@ -1024,4 +1024,13 @@ export const it: Dictionary = {
   "apps.groupDelete": "Elimina gruppo",
   "apps.groupEmpty": "Questo gruppo non ha ancora app. Aggiungi più app per avviarle da qui.",
   "apps.groupSearch": "Cerca app da aggiungere…",
+  "settings.appIconScale": "Dimensione icone dock",
+  "settings.appIconScaleHint": "Regola la dimensione di icone app, gruppi e siti web sul dock",
+  "apps.addWeb": "Aggiungi sito web…",
+  "apps.webOpen": "Apri nel browser",
+  "apps.webEdit": "Modifica sito web…",
+  "apps.webDelete": "Rimuovi sito web",
+  "apps.webUrlPlaceholder": "https://esempio.com",
+  "apps.webNamePlaceholder": "Nome del sito (opzionale)",
+  "apps.webInvalidUrl": "Inserisci un URL http(s) o dominio valido.",
 };

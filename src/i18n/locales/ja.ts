@@ -1024,4 +1024,13 @@ export const ja: Dictionary = {
   "apps.groupDelete": "グループを削除",
   "apps.groupEmpty": "このグループにはまだアプリがありません。複数のアプリを追加してここから起動できます。",
   "apps.groupSearch": "追加するアプリを検索…",
+  "settings.appIconScale": "ドックのアイコンサイズ",
+  "settings.appIconScaleHint": "ドック上のアプリ・グループ・Webサイトのアイコンサイズを調整します",
+  "apps.addWeb": "Webサイトを追加…",
+  "apps.webOpen": "ブラウザーで開く",
+  "apps.webEdit": "Webサイトを編集…",
+  "apps.webDelete": "Webサイトを削除",
+  "apps.webUrlPlaceholder": "https://example.com",
+  "apps.webNamePlaceholder": "サイト名（任意）",
+  "apps.webInvalidUrl": "有効な http(s) リンクまたはドメインを入力してください。",
 };

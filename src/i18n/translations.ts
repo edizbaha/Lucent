@@ -509,6 +509,15 @@ const en = {
   "apps.groupDelete": "Delete group",
   "apps.groupEmpty": "This group has no apps yet. Add multiple apps to launch them from here.",
   "apps.groupSearch": "Search apps to add…",
+  "settings.appIconScale": "Dock icon size",
+  "settings.appIconScaleHint": "Scale app, group and website icons on the dock",
+  "apps.addWeb": "Add website…",
+  "apps.webOpen": "Open in browser",
+  "apps.webEdit": "Edit website…",
+  "apps.webDelete": "Remove website",
+  "apps.webUrlPlaceholder": "https://example.com",
+  "apps.webNamePlaceholder": "Site name (optional)",
+  "apps.webInvalidUrl": "Enter a valid http(s) link or domain.",
 
   // ------------------------------------------------------------ utilities
   "pomodoro.focus": "Focus {round}/4",
@@ -1563,6 +1572,15 @@ const fr: Dictionary = {
   "apps.groupDelete": "Supprimer le groupe",
   "apps.groupEmpty": "Ce groupe est vide. Ajoutez plusieurs apps pour les lancer d'ici.",
   "apps.groupSearch": "Rechercher une app à ajouter…",
+  "settings.appIconScale": "Taille des icônes du dock",
+  "settings.appIconScaleHint": "Ajuster la taille des icônes d'apps, groupes et sites web sur le dock",
+  "apps.addWeb": "Ajouter un site web…",
+  "apps.webOpen": "Ouvrir dans le navigateur",
+  "apps.webEdit": "Modifier le site…",
+  "apps.webDelete": "Supprimer le site",
+  "apps.webUrlPlaceholder": "https://exemple.com",
+  "apps.webNamePlaceholder": "Nom du site (facultatif)",
+  "apps.webInvalidUrl": "Entrez une URL http(s) ou un domaine valide.",
 
   // ------------------------------------------------------------ utilities
   "pomodoro.focus": "Focus {round}/4",

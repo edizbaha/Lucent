@@ -1024,4 +1024,13 @@ export const fa: Dictionary = {
   "apps.groupDelete": "حذف گروه",
   "apps.groupEmpty": "این گروه هنوز برنامه‌ای ندارد. چند برنامه اضافه کنید تا از اینجا باز شوند.",
   "apps.groupSearch": "جستجوی برنامه برای افزودن…",
+  "settings.appIconScale": "اندازه آیکون‌های داک",
+  "settings.appIconScaleHint": "تنظیم اندازه آیکون برنامه‌ها، گروه‌ها و وب‌سایت‌ها در داک",
+  "apps.addWeb": "افزودن وب‌سایت…",
+  "apps.webOpen": "باز کردن در مرورگر",
+  "apps.webEdit": "ویرایش وب‌سایت…",
+  "apps.webDelete": "حذف وب‌سایت",
+  "apps.webUrlPlaceholder": "https://example.com",
+  "apps.webNamePlaceholder": "نام سایت (اختیاری)",
+  "apps.webInvalidUrl": "یک نشانی http(s) یا دامنه معتبر وارد کنید.",
 };

@@ -1024,4 +1024,13 @@ export const tr: Dictionary = {
   "apps.groupDelete": "Grubu sil",
   "apps.groupEmpty": "Bu grupta henüz uygulama yok. Buradan başlatmak için birden fazla uygulama ekleyin.",
   "apps.groupSearch": "Eklenecek uygulama ara…",
+  "settings.appIconScale": "Dock simge boyutu",
+  "settings.appIconScaleHint": "Dock'taki uygulama, grup ve web sitesi simgelerinin boyutunu ayarlar",
+  "apps.addWeb": "Web sitesi ekle…",
+  "apps.webOpen": "Tarayıcıda aç",
+  "apps.webEdit": "Web sitesini düzenle…",
+  "apps.webDelete": "Web sitesini kaldır",
+  "apps.webUrlPlaceholder": "https://ornek.com",
+  "apps.webNamePlaceholder": "Site adı (isteğe bağlı)",
+  "apps.webInvalidUrl": "Geçerli bir http(s) bağlantısı veya alan adı girin.",
 };

@@ -2,10 +2,10 @@
 // with optional per-app user overrides stored in `settings.customAppIcons` (`wgmedia://`).
 
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { AppWindow } from "lucide-react";
+import { AppWindow, Globe } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getHub } from "../engine/DataHub";
-import { appIconCandidates, customAppIconKey, findCustomAppIcon, findCustomAppIconFit, resolveImageExtension, type AppIdentity } from "../lib/dockApps";
+import { appIconCandidates, customAppIconKey, findCustomAppIcon, findCustomAppIconFit, isWebUrl, resolveImageExtension, webFaviconUrl, type AppIdentity } from "../lib/dockApps";
 import { patchSettings, useSettings } from "../lib/hooks";
 import { ipc } from "../lib/ipc";
 
@@ -16,7 +16,7 @@ const ICON_LIMIT = 64;
 export const APP_ICON_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,image/x-icon,.ico";
 
 /** Validate and upload an image file into `widget_media/` via `mediaFrameSave`. */
-async function uploadMediaFile(file: File, badTypeMessage: string, replaceName: string | null): Promise<string> {
+export async function uploadMediaFile(file: File, badTypeMessage: string, replaceName: string | null): Promise<string> {
   const ext = resolveImageExtension(file);
   if (!ext) throw new Error(badTypeMessage);
   return ipc.mediaFrameSave(new Uint8Array(await file.arrayBuffer()), ext, replaceName);
@@ -63,6 +63,29 @@ export async function resetGroupIcon(groupId: string): Promise<void> {
   await patchSettings((s) => ({
     ...s,
     appGroups: (s.appGroups ?? []).map((g) => (g.id === groupId ? { ...g, iconImage: null } : g)),
+  }));
+  void ipc.mediaFrameDelete(old).catch(() => undefined);
+}
+
+/** Save a user-chosen image as a dock website shortcut's custom icon. */
+export async function saveWebShortcutIcon(siteId: string, file: File, badTypeMessage: string): Promise<string> {
+  const current = (getHub().settings?.webShortcuts ?? []).find((w) => w.id === siteId);
+  const name = await uploadMediaFile(file, badTypeMessage, current?.iconImage ?? null);
+  await patchSettings((s) => ({
+    ...s,
+    webShortcuts: (s.webShortcuts ?? []).map((w) => (w.id === siteId ? { ...w, iconImage: name } : w)),
+  }));
+  return name;
+}
+
+/** Reset a dock website shortcut's custom icon back to its site favicon / globe fallback. */
+export async function resetWebShortcutIcon(siteId: string): Promise<void> {
+  const current = (getHub().settings?.webShortcuts ?? []).find((w) => w.id === siteId);
+  if (!current?.iconImage) return;
+  const old = current.iconImage;
+  await patchSettings((s) => ({
+    ...s,
+    webShortcuts: (s.webShortcuts ?? []).map((w) => (w.id === siteId ? { ...w, iconImage: null } : w)),
   }));
   void ipc.mediaFrameDelete(old).catch(() => undefined);
 }
@@ -125,8 +148,12 @@ export function useCustomAppIcon(app: AppIdentity): { url: string | null; fit: "
 }
 
 export function useIcon(path: string): string | null {
-  const [url, setUrl] = useState<string | null>(() => ICONS.get(path) ?? null);
+  const [url, setUrl] = useState<string | null>(() => (isWebUrl(path) ? null : (ICONS.get(path) ?? null)));
   useEffect(() => {
+    if (!path || isWebUrl(path)) {
+      setUrl(null);
+      return;
+    }
     if (ICONS.has(path)) {
       setUrl(ICONS.get(path) ?? null);
       return;
@@ -147,13 +174,66 @@ export function useIcon(path: string): string | null {
   return url;
 }
 
+export function WebSiteIcon({
+  url,
+  iconImage,
+  iconFit = "contain",
+  size = 24,
+  className = "",
+}: {
+  url: string;
+  iconImage?: string | null;
+  iconFit?: "cover" | "contain";
+  size?: number | string;
+  className?: string;
+}) {
+  const [faviconFailed, setFaviconFailed] = useState(false);
+  const customSrc = iconImage ? convertFileSrc(iconImage, "wgmedia") : null;
+  const favicon = !customSrc && !faviconFailed ? webFaviconUrl(url) : null;
+  useEffect(() => {
+    setFaviconFailed(false);
+  }, [url, iconImage]);
+
+  if (customSrc) {
+    return (
+      <img
+        src={customSrc}
+        alt=""
+        draggable={false}
+        className={`shrink-0 rounded-[7px] ${iconFit === "cover" ? "object-cover" : "object-contain"} ${className}`}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  if (favicon) {
+    return (
+      <img
+        src={favicon}
+        alt=""
+        draggable={false}
+        onError={() => setFaviconFailed(true)}
+        className={`shrink-0 rounded-[6px] object-contain ${className}`}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  const px = typeof size === "number" ? Math.round(size * 0.78) : undefined;
+  return (
+    <Globe
+      size={px}
+      className={`shrink-0 lb-muted ${className}`}
+      style={px ? undefined : { width: size, height: size, padding: "10%" }}
+    />
+  );
+}
+
 export function AppIcon({
   iconKey,
   size = 24,
   overrideKeys,
 }: {
   iconKey: string;
-  size?: number;
+  size?: number | string;
   overrideKeys?: readonly (string | null | undefined)[];
 }) {
   const settings = useSettings();
@@ -162,17 +242,24 @@ export function AppIcon({
   const customFit = findCustomAppIconFit(settings?.customAppIconFits, keys);
   const customUrl = customName ? convertFileSrc(customName, "wgmedia") : null;
   const url = useIcon(iconKey);
+  if (!customUrl && isWebUrl(iconKey)) {
+    const lower = iconKey.trim().toLowerCase();
+    const matchedSite = (settings?.webShortcuts ?? []).find((w) => w.url.trim().toLowerCase() === lower);
+    return <WebSiteIcon url={iconKey} iconImage={matchedSite?.iconImage} iconFit={matchedSite?.iconFit} size={size} />;
+  }
   const shown = customUrl ?? url;
-  return shown ? (
-    <img
-      src={shown}
-      alt=""
-      className={`shrink-0 ${customUrl ? (customFit === "cover" ? "rounded-[5px] object-cover" : "rounded-[5px] object-contain") : "object-contain"}`}
-      style={{ width: size, height: size }}
-      draggable={false}
-    />
-  ) : (
-    <AppWindow size={Math.round(size * 0.82)} className="shrink-0 lb-muted" />
-  );
+  if (shown) {
+    return (
+      <img
+        src={shown}
+        alt=""
+        className={`shrink-0 ${customUrl ? (customFit === "cover" ? "rounded-[5px] object-cover" : "rounded-[5px] object-contain") : "object-contain"}`}
+        style={{ width: size, height: size }}
+        draggable={false}
+      />
+    );
+  }
+  const px = typeof size === "number" ? Math.round(size * 0.82) : undefined;
+  return <AppWindow size={px} className="shrink-0 lb-muted" style={px ? undefined : { width: size, height: size }} />;
 }
 
