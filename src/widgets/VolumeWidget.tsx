@@ -343,8 +343,11 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
           className="cursor-pointer gap-2"
           fit="icon"
         >
-          <div data-testid="volume-widget" className={`flex min-w-0 items-center gap-2 ${wide ? "w-full" : "justify-center"}`}>
-            <VolumeGlyph level={state.available ? level : "muted"} size={wide ? 18 : 17} />
+          <div
+            data-testid="volume-widget"
+            className={`flex min-w-0 items-center ${wide ? "w-full gap-2" : "flex-col justify-center gap-[2px]"}`}
+          >
+            <VolumeGlyph level={state.available ? level : "muted"} size={wide ? 18 : 15} />
             {wide ? (
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="flex items-baseline justify-between gap-1">
@@ -359,7 +362,11 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
                 </div>
               </div>
             ) : (
-              <StableValue widest="100%" className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-small)" }}>
+              <StableValue
+                widest="100%"
+                className="text-center font-semibold leading-none tabular-nums lb-muted"
+                style={{ fontSize: "calc(var(--lb-small) - 0.5px)" }}
+              >
                 {state.available ? (state.muted ? "0%" : `${shown}%`) : "–"}
               </StableValue>
             )}

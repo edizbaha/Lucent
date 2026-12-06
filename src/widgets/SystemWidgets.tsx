@@ -186,29 +186,29 @@ export function QuickTogglesWidget({ span }: WidgetProps) {
   const network = networkPill(last, state("wifi"), t);
   return (
     <>
-    <WidgetCard span={span} cardRef={cardRef} padded={false} className="gap-1 p-1">
-      <TogglePill
-        icon={network.icon}
-        label={network.label}
-        title={network.title}
-        on={state("wifi")}
-        busy={busy === "wifi"}
-        onClick={() => show("wifi")}
-        showLabel={showLabel}
-        expanded={open && panel === "wifi"}
-      />
-      <TogglePill icon={Bluetooth} label={t("toggle.bluetooth")} on={state("bluetooth")} busy={busy === "bluetooth"} onClick={() => show("bluetooth")} showLabel={showLabel} expanded={open && panel === "bluetooth"} />
-      <TogglePill icon={RadioTower} label={t("toggle.hotspot")} on={state("hotspot")} busy={busy === "hotspot"} onClick={() => void toggle("hotspot")} showLabel={showLabel} />
-      <TogglePill
-        icon={Moon}
-        label={t("toggle.focus")}
-        on={settings?.doNotDisturb ?? false}
-        busy={false}
-        showLabel={showLabel}
-        onClick={() => !preview && void patchSettings((s) => ({ ...s, doNotDisturb: !s.doNotDisturb }))}
-      />
-    </WidgetCard>
-    <RadioFlyoutPopover cardRef={cardRef} open={open} onClose={() => setOpen(false)} panel={panel} state={state} openPage={openPage} radio={radio} />
+      <WidgetCard span={span} cardRef={cardRef} padded={false} className="gap-1 p-1">
+        <TogglePill
+          icon={network.icon}
+          label={network.label}
+          title={network.title}
+          on={state("wifi")}
+          busy={busy === "wifi"}
+          onClick={() => show("wifi")}
+          showLabel={showLabel}
+          expanded={open && panel === "wifi"}
+        />
+        <TogglePill icon={Bluetooth} label={t("toggle.bluetooth")} on={state("bluetooth")} busy={busy === "bluetooth"} onClick={() => show("bluetooth")} showLabel={showLabel} expanded={open && panel === "bluetooth"} />
+        <TogglePill icon={RadioTower} label={t("toggle.hotspot")} on={state("hotspot")} busy={busy === "hotspot"} onClick={() => void toggle("hotspot")} showLabel={showLabel} />
+        <TogglePill
+          icon={Moon}
+          label={t("toggle.focus")}
+          on={settings?.doNotDisturb ?? false}
+          busy={false}
+          showLabel={showLabel}
+          onClick={() => !preview && void patchSettings((s) => ({ ...s, doNotDisturb: !s.doNotDisturb }))}
+        />
+      </WidgetCard>
+      <RadioFlyoutPopover cardRef={cardRef} open={open} onClose={() => setOpen(false)} panel={panel} state={state} openPage={openPage} radio={radio} />
     </>
   );
 }
@@ -522,46 +522,46 @@ function HardwareMetricWidget(props: WidgetProps & { metric: keyof typeof METRIC
     const usedPct = last.diskTotalGb > 0 ? 100 - (last.diskFreeGb / last.diskTotalGb) * 100 : 0;
     return (
       <>
-      <WidgetCard span={span} cardRef={cardRef} onClick={toggle} className={toggle ? "cursor-pointer" : ""} title={`${label} · ${t("storage.freeOf", { free: formatGb(last.diskFreeGb), total: formatGb(last.diskTotalGb) })}`}>
-        <div className="flex w-full min-w-0 items-center gap-2">
-          <Icon size={16} className="shrink-0" style={{ color: spec.color }} />
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate font-semibold tabular-nums">{spec.format(last, t)}</div>
-            <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
-              <div className="h-full rounded-full" style={{ width: `${usedPct}%`, background: usedPct > 90 ? "var(--lb-red)" : spec.color }} />
+        <WidgetCard span={span} cardRef={cardRef} onClick={toggle} className={toggle ? "cursor-pointer" : ""} title={`${label} · ${t("storage.freeOf", { free: formatGb(last.diskFreeGb), total: formatGb(last.diskTotalGb) })}`}>
+          <div className="flex w-full min-w-0 items-center gap-2">
+            <Icon size={16} className="shrink-0" style={{ color: spec.color }} />
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate font-semibold tabular-nums">{spec.format(last, t)}</div>
+              <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
+                <div className="h-full rounded-full" style={{ width: `${usedPct}%`, background: usedPct > 90 ? "var(--lb-red)" : spec.color }} />
+              </div>
             </div>
           </div>
-        </div>
-      </WidgetCard>
-      {flyout}
+        </WidgetCard>
+        {flyout}
       </>
     );
   }
 
   return (
     <>
-    <WidgetCard span={span} cardRef={cardRef} onClick={toggle} className={toggle ? "cursor-pointer" : ""} title={network ? `${label} · ${network.text}` : label} fit="value">
-      <div className={`flex min-w-0 items-center gap-2 ${span === "1x1" ? "" : "w-full"}`}>
-        <Icon size={16} className="shrink-0" style={{ color: last?.networkType === "disconnected" && network ? "var(--lb-red)" : spec.color }} />
-        <div className="min-w-0 leading-tight">
-          <div className="truncate font-semibold tabular-nums">
-            {span === "1x1" ? <StableValue widest={spec.format(WIDEST, t)}>{last ? spec.format(last, t) : "–"}</StableValue> : last ? spec.format(last, t) : "–"}
+      <WidgetCard span={span} cardRef={cardRef} onClick={toggle} className={toggle ? "cursor-pointer" : ""} title={network ? `${label} · ${network.text}` : label} fit="value">
+        <div className={`flex min-w-0 items-center gap-2 ${span === "1x1" ? "" : "w-full"}`}>
+          <Icon size={16} className="shrink-0" style={{ color: last?.networkType === "disconnected" && network ? "var(--lb-red)" : spec.color }} />
+          <div className="min-w-0 leading-tight">
+            <div className="truncate font-semibold tabular-nums">
+              {span === "1x1" ? <StableValue widest={spec.format(WIDEST, t)}>{last ? spec.format(last, t) : "–"}</StableValue> : last ? spec.format(last, t) : "–"}
+            </div>
+            {/* 1x1 capsules hug icon + value; the label stays in the tooltip. */}
+            {metric !== "network" && span !== "1x1" && (
+              <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>
+                {label}
+              </div>
+            )}
           </div>
-          {/* 1x1 capsules hug icon + value; the label stays in the tooltip. */}
-          {metric !== "network" && span !== "1x1" && (
-            <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>
-              {label}
+          {span !== "1x1" && (
+            <div className="ms-auto shrink-0">
+              <Sparkline values={values.slice(-40)} width={span === "3x1" ? 170 : 72} height={22} color={spec.color} max={max} />
             </div>
           )}
         </div>
-        {span !== "1x1" && (
-          <div className="ms-auto shrink-0">
-            <Sparkline values={values.slice(-40)} width={span === "3x1" ? 170 : 72} height={22} color={spec.color} max={max} />
-          </div>
-        )}
-      </div>
-    </WidgetCard>
-    {flyout}
+      </WidgetCard>
+      {flyout}
     </>
   );
 }
@@ -571,7 +571,71 @@ export const RamWidget = (p: WidgetProps) => <HardwareMetricWidget {...p} metric
 export const GpuWidget = (p: WidgetProps) => <HardwareMetricWidget {...p} metric="gpu" />;
 export const TempWidget = (p: WidgetProps) => <HardwareMetricWidget {...p} metric="temp" />;
 export const NetworkWidget = (p: WidgetProps) => <HardwareMetricWidget {...p} metric="network" />;
-export const BatteryWidget = (p: WidgetProps) => <HardwareMetricWidget {...p} metric="battery" />;
+
+/** Minimal iOS/macOS-style battery glyph with percentage rendered directly inside the battery cell. */
+function MinimalBatteryGlyph({ percent, charging }: { percent: number | null; charging: boolean }) {
+  const pct = percent === null ? 100 : Math.max(0, Math.min(100, Math.round(percent)));
+  const low = percent !== null && pct <= 20 && !charging;
+  const fillColor = charging ? "var(--lb-green)" : low ? "var(--lb-red)" : "var(--lb-text)";
+  const fillWidth = Math.max(0, Math.min(22, (22 * pct) / 100));
+  const text = percent === null ? "AC" : String(pct);
+  // Dark text over bright fill on dark themes, light text on light themes when mostly charged, otherwise crisp contrast.
+  return (
+    <svg width={32} height={17} viewBox="0 0 32 17" aria-hidden className="shrink-0 overflow-visible">
+      <defs>
+        <clipPath id="lb-bat-clip">
+          <rect x="1.5" y="1.5" width="25" height="14" rx="3.5" />
+        </clipPath>
+      </defs>
+      {/* Shell */}
+      <rect x="1" y="1" width="26" height="15" rx="4" fill="var(--lb-track)" stroke="var(--lb-muted)" strokeWidth="1" strokeOpacity="0.45" />
+      {/* Terminal nub */}
+      <path d="M28.2 5.5v6a1.4 1.4 0 0 0 1.3-1.4V6.9a1.4 1.4 0 0 0-1.3-1.4Z" fill="var(--lb-muted)" fillOpacity="0.55" />
+      {/* Charge fill */}
+      <g clipPath="url(#lb-bat-clip)">
+        <rect x="2.5" y="2.5" width={fillWidth} height="12" rx="2.2" fill={fillColor} fillOpacity={charging || low ? 0.42 : 0.24} />
+      </g>
+      {/* Percentage text inside battery */}
+      <text
+        x="14"
+        y="11.6"
+        textAnchor="middle"
+        fontSize={text.length >= 3 ? "8.2" : "9.2"}
+        fontWeight="700"
+        fill="var(--lb-text)"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        {text}
+      </text>
+      {charging && (
+        <circle cx="25.5" cy="2.5" r="2.2" fill="var(--lb-green)" />
+      )}
+    </svg>
+  );
+}
+
+export function BatteryWidget(props: WidgetProps) {
+  const { span } = props;
+  const { t } = useI18n();
+  const history = useTelemetry();
+  const last = history[history.length - 1];
+  const pct = last?.batteryPercent ?? null;
+  const charging = last?.charging ?? false;
+  const label = t("metric.battery");
+  const statusText = pct === null ? t("metric.plugged") : formatPercent(pct);
+
+  if (span === "1x1") {
+    return (
+      <WidgetCard span={span} title={`${label} · ${statusText}`} fit="icon" className="justify-center">
+        <div className="flex items-center justify-center">
+          <MinimalBatteryGlyph percent={pct} charging={charging} />
+        </div>
+      </WidgetCard>
+    );
+  }
+  return <HardwareMetricWidget {...props} metric="battery" />;
+}
+
 export const StorageWidget = (p: WidgetProps) => <HardwareMetricWidget {...p} metric="storage" />;
 
 // ---------------------------------------------------------------- top apps (CPU / RAM)
